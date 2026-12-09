@@ -4,7 +4,14 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { api, ApiError } from '../../lib/api'
 import { imageUrl } from '../../lib/format'
 import { useLanguage } from '../../lib/language'
-import type { Category } from '../../../shared/types'
+import type { Category, DeliveryType, ProductType } from '../../../shared/types'
+
+function formatBytes(bytes: number | null): string {
+  if (!bytes || bytes <= 0) return ''
+  if (bytes < 1024) return `${bytes} B`
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
+}
 
 export default function ProductForm() {
   const { id } = useParams()
@@ -13,8 +20,25 @@ export default function ProductForm() {
   const { t } = useLanguage()
 
   const [categories, setCategories] = useState<Category[]>([])
+  const [productType, setProductType] = useState<ProductType>('digital')
+  const [slug, setSlug] = useState('')
+  const [description, setDescription] = useState('')
+  const [comparePrice, setComparePrice] = useState('')
+  const [platformLabel, setPlatformLabel] = useState('')
+
   const [shopeeUrl, setShopeeUrl] = useState('')
   const [affiliateUrl, setAffiliateUrl] = useState('')
+
+  const [deliveryType, setDeliveryType] = useState<DeliveryType>('file')
+  const [digitalFileKey, setDigitalFileKey] = useState<string | null>(null)
+  const [digitalFileName, setDigitalFileName] = useState<string | null>(null)
+  const [digitalFileSize, setDigitalFileSize] = useState<number | null>(null)
+  const [digitalFileMime, setDigitalFileMime] = useState<string | null>(null)
+  const [digitalExternalUrl, setDigitalExternalUrl] = useState('')
+  const [digitalNote, setDigitalNote] = useState('')
+  const [downloadLimit, setDownloadLimit] = useState('5')
+  const [downloadExpiryDays, setDownloadExpiryDays] = useState('7')
+
   const [title, setTitle] = useState('')
   const [price, setPrice] = useState('')
   const [soldText, setSoldText] = useState('')
@@ -26,6 +50,7 @@ export default function ProductForm() {
   const [loading, setLoading] = useState(Boolean(productId))
   const [saving, setSaving] = useState(false)
   const [uploading, setUploading] = useState(false)
+  const [uploadingDigital, setUploadingDigital] = useState(false)
   const [fetching, setFetching] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<{
@@ -47,6 +72,7 @@ export default function ProductForm() {
       if (data.soldText) setSoldText(data.soldText)
       if (data.affiliateUrl) setAffiliateUrl(data.affiliateUrl)
       if (data.imageKey) setImageKey(data.imageKey)
+      if (!platformLabel) setPlatformLabel('Shopee')
       setNotice({
         tone: 'ok',
         text:
@@ -80,8 +106,24 @@ export default function ProductForm() {
         .product(productId)
         .then(({ product }) => {
           if (!active) return
+          setProductType(product.productType)
+          setSlug(product.slug ?? '')
+          setDescription(product.description ?? '')
+          setComparePrice(
+            product.comparePrice !== null ? String(product.comparePrice) : '',
+          )
+          setPlatformLabel(product.platformLabel ?? '')
           setShopeeUrl(product.shopeeUrl)
           setAffiliateUrl(product.affiliateUrl ?? '')
+          setDeliveryType(product.deliveryType ?? 'file')
+          setDigitalFileKey(product.digitalFileKey)
+          setDigitalFileName(product.digitalFileName)
+          setDigitalFileSize(product.digitalFileSize)
+          setDigitalFileMime(product.digitalFileMime)
+          setDigitalExternalUrl(product.digitalExternalUrl ?? '')
+          setDigitalNote(product.digitalNote ?? '')
+          setDownloadLimit(String(product.downloadLimit ?? 5))
+          setDownloadExpiryDays(String(product.downloadExpiryDays ?? 7))
           setTitle(product.title)
           setPrice(String(product.price))
           setSoldText(product.soldText ?? '')
@@ -91,9 +133,9 @@ export default function ProductForm() {
           setStatus(product.status)
         })
         .catch((err) => {
-      setError(
-        err instanceof ApiError ? err.message : t('Gagal memuat produk.'),
-      )
+          setError(
+            err instanceof ApiError ? err.message : t('Gagal memuat produk.'),
+          )
         })
         .finally(() => {
           if (active) setLoading(false)
@@ -102,9 +144,9 @@ export default function ProductForm() {
     return () => {
       active = false
     }
-  }, [productId])
+  }, [productId, t])
 
-  async function handleUpload(file: File | undefined) {
+  async function handleUploadImage(file: File | undefined) {
     if (!file) return
     setError(null)
     setUploading(true)
@@ -112,9 +154,32 @@ export default function ProductForm() {
       const data = await api.upload(file)
       setImageKey(data.key)
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : t('Gagal mengunggah gambar.'))
+      setError(
+        err instanceof ApiError ? err.message : t('Gagal mengunggah gambar.'),
+      )
     } finally {
       setUploading(false)
+    }
+  }
+
+  async function handleUploadDigital(file: File | undefined) {
+    if (!file) return
+    setError(null)
+    setUploadingDigital(true)
+    try {
+      const data = await api.uploadDigital(file)
+      setDigitalFileKey(data.key)
+      setDigitalFileName(data.fileName)
+      setDigitalFileSize(data.fileSize)
+      setDigitalFileMime(data.fileMime)
+    } catch (err) {
+      setError(
+        err instanceof ApiError
+          ? err.message
+          : t('Gagal mengunggah berkas digital.'),
+      )
+    } finally {
+      setUploadingDigital(false)
     }
   }
 
@@ -122,30 +187,54 @@ export default function ProductForm() {
     event.preventDefault()
     setError(null)
 
-    const numericPrice = Number(price.replace(/[^0-9]/g, ''))
+    const parsedPrice = Number(price.replace(/[^\d]/g, ''))
     if (!title.trim()) {
       setError(t('Nama produk wajib diisi.'))
       return
     }
-    if (!shopeeUrl.trim()) {
-      setError(t('Link Shopee wajib diisi.'))
-      return
-    }
-    if (!Number.isFinite(numericPrice)) {
-      setError(t('Harga tidak valid.'))
+    if (!Number.isFinite(parsedPrice) || parsedPrice < 0) {
+      setError(t('Harga produk tidak valid.'))
       return
     }
 
-    const payload = {
-      shopeeUrl: shopeeUrl.trim(),
-      affiliateUrl: affiliateUrl.trim() || null,
+    const parsedCompare = comparePrice.trim()
+      ? Number(comparePrice.replace(/[^\d]/g, ''))
+      : null
+
+    const payload: Record<string, unknown> = {
+      productType,
       title: title.trim(),
-      price: numericPrice,
-      soldText: soldText.trim() || null,
+      price: Math.trunc(parsedPrice),
+      comparePrice:
+        parsedCompare !== null && Number.isFinite(parsedCompare)
+          ? Math.trunc(parsedCompare)
+          : null,
       categoryId: categoryId ? Number(categoryId) : null,
       imageKey,
       isTop,
       status,
+      soldText: soldText.trim() || null,
+    }
+
+    if (productType === 'affiliate') {
+      payload.shopeeUrl = shopeeUrl.trim() || null
+      payload.affiliateUrl = affiliateUrl.trim() || null
+      payload.platformLabel = platformLabel.trim() || null
+    } else {
+      payload.slug = slug.trim() || null
+      payload.description = description.trim() || null
+      payload.deliveryType = deliveryType
+      payload.digitalFileKey = digitalFileKey
+      payload.digitalFileName = digitalFileName
+      payload.digitalFileSize = digitalFileSize
+      payload.digitalFileMime = digitalFileMime
+      payload.digitalExternalUrl = digitalExternalUrl.trim() || null
+      payload.digitalNote = digitalNote.trim() || null
+      payload.downloadLimit = Math.max(1, Math.trunc(Number(downloadLimit) || 5))
+      payload.downloadExpiryDays = Math.max(
+        1,
+        Math.trunc(Number(downloadExpiryDays) || 7),
+      )
     }
 
     setSaving(true)
@@ -167,9 +256,9 @@ export default function ProductForm() {
 
   if (loading) {
     return (
-      <div className="mx-auto max-w-2xl">
-        <div className="bg-line/50 h-6 w-40 animate-pulse rounded" />
-        <div className="bg-line/50 mt-4 h-96 animate-pulse rounded-xl" />
+      <div className="mx-auto max-w-2xl space-y-3">
+        <div className="bg-line/40 h-7 w-40 animate-pulse rounded" />
+        <div className="bg-line/40 h-80 animate-pulse rounded-xl" />
       </div>
     )
   }
@@ -179,224 +268,489 @@ export default function ProductForm() {
       <h1 className="text-xl font-bold">
         {productId ? t('Edit Produk') : t('Tambah Produk')}
       </h1>
-      <p className="text-muted mt-1 text-sm">
-        {t('Tempel link Shopee, lalu lengkapi detail produk.')}
-      </p>
 
       <form
         onSubmit={handleSubmit}
-        className="border-line mt-4 rounded-xl border bg-card p-5"
+        className="border-line mt-4 space-y-5 rounded-xl border bg-card p-5"
         noValidate
       >
         {error && (
           <div
             role="alert"
-            className="mb-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700"
+            className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700"
           >
             {error}
           </div>
         )}
 
-        <label className="block text-sm font-semibold" htmlFor="shopeeUrl">
-          {t('Link Shopee')}
-        </label>
-        <div className="mt-1 mb-1 flex gap-2">
-          <input
-            id="shopeeUrl"
-            value={shopeeUrl}
-            onChange={(event) => setShopeeUrl(event.target.value)}
-            placeholder="https://shopee.co.id/…-i.123.456"
-            className="border-line focus:border-primary min-h-11 min-w-0 flex-1 rounded-lg border px-3 text-sm outline-none"
-          />
-          <button
-            type="button"
-            onClick={handleFetch}
-            disabled={fetching}
-            className="border-primary text-primary-text min-h-11 shrink-0 rounded-lg border px-4 text-sm font-bold hover:bg-primary-soft disabled:opacity-60"
-          >
-            {fetching ? t('Mengambil…') : t('Ambil Data')}
-          </button>
+        {/* Pemilih Tipe Produk */}
+        <div>
+          <span className="block text-sm font-semibold">{t('Tipe Produk')}</span>
+          <div className="mt-2 grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={() => setProductType('digital')}
+              className={`min-h-12 rounded-xl border p-3 text-left transition ${
+                productType === 'digital'
+                  ? 'border-primary bg-primary-soft text-primary-ink'
+                  : 'border-line bg-card hover:bg-page'
+              }`}
+            >
+              <p className="text-sm font-bold">{t('Produk Digital')}</p>
+              <p className="text-muted mt-0.5 text-xs">
+                {t('Jual sendiri, bayar QRIS & kirim via email')}
+              </p>
+            </button>
+            <button
+              type="button"
+              onClick={() => setProductType('affiliate')}
+              className={`min-h-12 rounded-xl border p-3 text-left transition ${
+                productType === 'affiliate'
+                  ? 'border-primary bg-primary-soft text-primary-ink'
+                  : 'border-line bg-card hover:bg-page'
+              }`}
+            >
+              <p className="text-sm font-bold">{t('Link Afiliasi')}</p>
+              <p className="text-muted mt-0.5 text-xs">
+                {t('Tanpa transaksi, keluar ke Shopee / link lain')}
+              </p>
+            </button>
+          </div>
         </div>
-        <p className="text-muted mb-3 text-xs">
-          {t('Hanya mengambil data saat tombol ditekan. Tidak ada crawling otomatis.')}
-        </p>
 
-        {notice && (
-          <div
-            role="status"
-            className={`mb-4 rounded-lg border px-3 py-2 text-sm ${
-              notice.tone === 'ok'
-                ? 'border-green-200 bg-green-50 text-green-800'
-                : 'border-amber-200 bg-amber-50 text-amber-800'
-            }`}
-          >
-            {notice.text}
+        {/* Bagian khusus Afiliasi */}
+        {productType === 'affiliate' && (
+          <div className="bg-page border-line space-y-3 rounded-xl border p-4">
+            <div>
+              <label className="block text-sm font-semibold" htmlFor="shopeeUrl">
+                {t('Link Produk (Shopee atau URL lain)')}
+              </label>
+              <div className="mt-1 flex gap-2">
+                <input
+                  id="shopeeUrl"
+                  type="url"
+                  value={shopeeUrl}
+                  onChange={(e) => setShopeeUrl(e.target.value)}
+                  placeholder="https://shopee.co.id/... atau https://tokopedia.com/..."
+                  className="border-line focus:border-primary min-h-11 flex-1 rounded-lg border bg-card px-3 text-sm outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={handleFetch}
+                  disabled={fetching}
+                  className="bg-primary min-h-11 shrink-0 rounded-lg px-4 text-sm font-bold text-on-primary disabled:opacity-60"
+                >
+                  {fetching ? t('Mengambil…') : t('Ambil Shopee')}
+                </button>
+              </div>
+              {notice && (
+                <p
+                  className={`mt-2 rounded-lg px-3 py-2 text-xs ${
+                    notice.tone === 'ok'
+                      ? 'bg-green-50 text-green-800'
+                      : 'bg-amber-50 text-amber-800'
+                  }`}
+                >
+                  {notice.text}
+                </p>
+              )}
+            </div>
+
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div>
+                <label
+                  className="block text-sm font-semibold"
+                  htmlFor="affiliateUrl"
+                >
+                  {t('Link Afiliasi Tujuan')}{' '}
+                  <span className="text-muted font-normal">({t('opsional')})</span>
+                </label>
+                <input
+                  id="affiliateUrl"
+                  type="url"
+                  value={affiliateUrl}
+                  onChange={(e) => setAffiliateUrl(e.target.value)}
+                  placeholder="https://s.shopee.co.id/..."
+                  className="border-line focus:border-primary mt-1 min-h-11 w-full rounded-lg border bg-card px-3 text-sm outline-none"
+                />
+              </div>
+              <div>
+                <label
+                  className="block text-sm font-semibold"
+                  htmlFor="platformLabel"
+                >
+                  {t('Label Platform')}{' '}
+                  <span className="text-muted font-normal">({t('opsional')})</span>
+                </label>
+                <input
+                  id="platformLabel"
+                  value={platformLabel}
+                  onChange={(e) => setPlatformLabel(e.target.value)}
+                  placeholder="Shopee, Tokopedia, Amazon…"
+                  className="border-line focus:border-primary mt-1 min-h-11 w-full rounded-lg border bg-card px-3 text-sm outline-none"
+                />
+              </div>
+            </div>
           </div>
         )}
 
-        <div className="grid gap-4 sm:grid-cols-2">
+        {/* Detail Utama Produk */}
+        <div className="space-y-4">
           <div>
             <label className="block text-sm font-semibold" htmlFor="title">
-              {t('Nama produk')}
+              {t('Nama Produk')}
             </label>
             <input
               id="title"
               value={title}
-              onChange={(event) => setTitle(event.target.value)}
+              onChange={(e) => setTitle(e.target.value)}
               maxLength={200}
+              required
               className="border-line focus:border-primary mt-1 min-h-11 w-full rounded-lg border px-3 text-sm outline-none"
             />
           </div>
-          <div>
-            <label className="block text-sm font-semibold" htmlFor="price">
-              {t('Harga (Rupiah)')}
-            </label>
-            <input
-              id="price"
-              value={price}
-              onChange={(event) => setPrice(event.target.value)}
-              inputMode="numeric"
-              placeholder="150000"
-              className="border-line focus:border-primary mt-1 min-h-11 w-full rounded-lg border px-3 text-sm outline-none"
-            />
-          </div>
-        </div>
 
-        <div className="mt-4 grid gap-4 sm:grid-cols-2">
-          <div>
-            <label className="block text-sm font-semibold" htmlFor="category">
-              {t('Kategori')}
-            </label>
-            <select
-              id="category"
-              value={categoryId}
-              onChange={(event) => setCategoryId(event.target.value)}
-              className="border-line mt-1 min-h-11 w-full rounded-lg border bg-card px-3 text-sm"
-            >
-              <option value="">{t('Tanpa kategori')}</option>
-              {categories
-                .filter((item) => item.parentId === null)
-                .map((parent) => (
-                  <optgroup key={parent.id} label={parent.name}>
-                    <option value={parent.id}>{parent.name}</option>
-                    {categories
-                      .filter((item) => item.parentId === parent.id)
-                      .map((child) => (
-                        <option key={child.id} value={child.id}>
-                          {child.name}
-                        </option>
-                      ))}
-                  </optgroup>
-                ))}
-              {categories.length === 0 && null}
-            </select>
-          </div>
-          <div>
-            <label className="block text-sm font-semibold" htmlFor="soldText">
-              {t('Teks terjual (opsional)')}
-            </label>
-            <input
-              id="soldText"
-              value={soldText}
-              onChange={(event) => setSoldText(event.target.value)}
-              maxLength={40}
-              placeholder={t('10RB+ terjual')}
-              className="border-line focus:border-primary mt-1 min-h-11 w-full rounded-lg border px-3 text-sm outline-none"
-            />
-          </div>
-        </div>
-
-        <label
-          className="mt-4 block text-sm font-semibold"
-          htmlFor="affiliateUrl"
-        >
-          {t('Link afiliasi (opsional)')}
-        </label>
-        <input
-          id="affiliateUrl"
-          value={affiliateUrl}
-          onChange={(event) => setAffiliateUrl(event.target.value)}
-          placeholder="https://shope.ee/…"
-          className="border-line focus:border-primary mt-1 min-h-11 w-full rounded-lg border px-3 text-sm outline-none"
-        />
-        <p className="text-muted mt-1 text-xs">
-          {t('Jika kosong, pengunjung diarahkan ke link Shopee asli.')}
-        </p>
-
-        <div className="mt-4">
-          <span className="block text-sm font-semibold">{t('Gambar produk')}</span>
-          <div className="mt-2 flex items-center gap-3">
-            {imageUrl(imageKey) ? (
-              <img
-                src={imageUrl(imageKey)!}
-                alt={t('Pratinjau gambar produk')}
-                width={72}
-                height={72}
-                className="border-line h-18 w-18 rounded-lg border object-cover"
-              />
-            ) : (
-              <div className="bg-page text-muted border-line flex h-18 w-18 items-center justify-center rounded-lg border text-xs">
-                {t('Belum ada')}
-              </div>
-            )}
+          {productType === 'digital' && (
             <div>
-              <label
-                htmlFor="imageFile"
-                className="border-line inline-flex min-h-10 cursor-pointer items-center rounded-lg border px-3 text-sm font-semibold hover:bg-page"
-              >
-                {uploading ? t('Mengunggah…') : t('Pilih gambar')}
+              <label className="block text-sm font-semibold" htmlFor="slug">
+                {t('Slug URL')}{' '}
+                <span className="text-muted font-normal">
+                  ({t('opsional, otomatis dari nama')})
+                </span>
+              </label>
+              <div className="mt-1 flex items-center">
+                <span className="border-line bg-page text-muted flex min-h-11 items-center rounded-l-lg border border-r-0 px-3 text-xs font-mono">
+                  /p/
+                </span>
+                <input
+                  id="slug"
+                  value={slug}
+                  onChange={(e) => setSlug(e.target.value)}
+                  placeholder="ebook-desain-ui"
+                  className="border-line focus:border-primary min-h-11 w-full rounded-r-lg border px-3 text-sm font-mono outline-none"
+                />
+              </div>
+            </div>
+          )}
+
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div>
+              <label className="block text-sm font-semibold" htmlFor="price">
+                {t('Harga')}
               </label>
               <input
-                id="imageFile"
-                type="file"
-                accept="image/jpeg,image/png,image/webp"
-                className="sr-only"
-                onChange={(event) => handleUpload(event.target.files?.[0])}
+                id="price"
+                inputMode="numeric"
+                value={price}
+                onChange={(e) => setPrice(e.target.value)}
+                required
+                placeholder="49000"
+                className="border-line focus:border-primary mt-1 min-h-11 w-full rounded-lg border px-3 text-sm outline-none"
               />
-              <p className="text-muted mt-1 text-xs">
-                {t('JPEG, PNG, atau WebP. Maks 5 MB.')}
-              </p>
+            </div>
+
+            {productType === 'digital' ? (
+              <div>
+                <label
+                  className="block text-sm font-semibold"
+                  htmlFor="comparePrice"
+                >
+                  {t('Harga Coret')}{' '}
+                  <span className="text-muted font-normal">({t('opsional')})</span>
+                </label>
+                <input
+                  id="comparePrice"
+                  inputMode="numeric"
+                  value={comparePrice}
+                  onChange={(e) => setComparePrice(e.target.value)}
+                  placeholder="99000"
+                  className="border-line focus:border-primary mt-1 min-h-11 w-full rounded-lg border px-3 text-sm outline-none"
+                />
+              </div>
+            ) : (
+              <div>
+                <label
+                  className="block text-sm font-semibold"
+                  htmlFor="soldText"
+                >
+                  {t('Teks Terjual')}{' '}
+                  <span className="text-muted font-normal">({t('opsional')})</span>
+                </label>
+                <input
+                  id="soldText"
+                  value={soldText}
+                  onChange={(e) => setSoldText(e.target.value)}
+                  placeholder="1,2rb terjual"
+                  className="border-line focus:border-primary mt-1 min-h-11 w-full rounded-lg border px-3 text-sm outline-none"
+                />
+              </div>
+            )}
+          </div>
+
+          {productType === 'digital' && (
+            <div>
+              <label
+                className="block text-sm font-semibold"
+                htmlFor="description"
+              >
+                {t('Deskripsi Produk')}
+              </label>
+              <textarea
+                id="description"
+                rows={5}
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                placeholder={t('Jelaskan isi produk, format berkas, dan manfaatnya. Mendukung **tebal**, ## judul, dan - daftar.')}
+                className="border-line focus:border-primary mt-1 w-full rounded-lg border p-3 text-sm outline-none"
+              />
+            </div>
+          )}
+
+          {/* Pengiriman Produk Digital */}
+          {productType === 'digital' && (
+            <div className="bg-page border-line space-y-4 rounded-xl border p-4">
+              <div>
+                <label
+                  className="block text-sm font-semibold"
+                  htmlFor="deliveryType"
+                >
+                  {t('Tipe Pengiriman Produk Digital')}
+                </label>
+                <select
+                  id="deliveryType"
+                  value={deliveryType}
+                  onChange={(e) =>
+                    setDeliveryType(e.target.value as DeliveryType)
+                  }
+                  className="border-line mt-1 min-h-11 w-full rounded-lg border bg-card px-3 text-sm"
+                >
+                  <option value="file">{t('Unggah File (Disimpan Privat di R2)')}</option>
+                  <option value="link">{t('Tautan Eksternal (Google Drive / Notion / Figma)')}</option>
+                  <option value="text">{t('Teks / Kode Lisensi / Instruksi')}</option>
+                  <option value="mixed">{t('Gabungan (File + Tautan / Catatan)')}</option>
+                </select>
+              </div>
+
+              {(deliveryType === 'file' || deliveryType === 'mixed') && (
+                <div>
+                  <span className="block text-sm font-semibold">
+                    {t('Berkas Produk Digital (Maks 90 MB)')}
+                  </span>
+                  <div className="mt-2 flex flex-wrap items-center gap-3">
+                    <label className="border-line inline-flex min-h-10 cursor-pointer items-center rounded-lg border bg-card px-4 text-sm font-semibold hover:bg-page">
+                      {uploadingDigital
+                        ? t('Mengunggah berkas…')
+                        : digitalFileKey
+                          ? t('Ganti Berkas')
+                          : t('Pilih & Unggah Berkas')}
+                      <input
+                        type="file"
+                        className="sr-only"
+                        disabled={uploadingDigital}
+                        onChange={(e) =>
+                          handleUploadDigital(e.target.files?.[0])
+                        }
+                      />
+                    </label>
+                    {digitalFileKey && (
+                      <div className="text-xs">
+                        <p className="font-bold text-green-700">
+                          ✓ {digitalFileName}
+                        </p>
+                        {digitalFileSize && (
+                          <p className="text-muted">
+                            {formatBytes(digitalFileSize)}
+                          </p>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                  <div className="mt-3 grid grid-cols-2 gap-3">
+                    <div>
+                      <label
+                        className="block text-xs font-semibold"
+                        htmlFor="downloadLimit"
+                      >
+                        {t('Batas Unduhan per Pesanan')}
+                      </label>
+                      <input
+                        id="downloadLimit"
+                        type="number"
+                        min={1}
+                        max={100}
+                        value={downloadLimit}
+                        onChange={(e) => setDownloadLimit(e.target.value)}
+                        className="border-line mt-1 min-h-10 w-full rounded-lg border bg-card px-3 text-sm"
+                      />
+                    </div>
+                    <div>
+                      <label
+                        className="block text-xs font-semibold"
+                        htmlFor="downloadExpiryDays"
+                      >
+                        {t('Masa Berlaku Link (Hari)')}
+                      </label>
+                      <input
+                        id="downloadExpiryDays"
+                        type="number"
+                        min={1}
+                        max={365}
+                        value={downloadExpiryDays}
+                        onChange={(e) => setDownloadExpiryDays(e.target.value)}
+                        className="border-line mt-1 min-h-10 w-full rounded-lg border bg-card px-3 text-sm"
+                      />
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {(deliveryType === 'link' || deliveryType === 'mixed') && (
+                <div>
+                  <label
+                    className="block text-sm font-semibold"
+                    htmlFor="digitalExternalUrl"
+                  >
+                    {t('Tautan Eksternal Produk')}
+                  </label>
+                  <input
+                    id="digitalExternalUrl"
+                    type="url"
+                    value={digitalExternalUrl}
+                    onChange={(e) => setDigitalExternalUrl(e.target.value)}
+                    placeholder="https://drive.google.com/..."
+                    className="border-line focus:border-primary mt-1 min-h-11 w-full rounded-lg border bg-card px-3 text-sm outline-none"
+                  />
+                </div>
+              )}
+
+              {(deliveryType === 'text' || deliveryType === 'mixed') && (
+                <div>
+                  <label
+                    className="block text-sm font-semibold"
+                    htmlFor="digitalNote"
+                  >
+                    {t('Catatan / Kode Lisensi / Panduan Akses')}
+                  </label>
+                  <textarea
+                    id="digitalNote"
+                    rows={3}
+                    value={digitalNote}
+                    onChange={(e) => setDigitalNote(e.target.value)}
+                    placeholder={t('Teks ini akan dikirim ke email pembeli setelah pembayaran dikonfirmasi.')}
+                    className="border-line focus:border-primary mt-1 w-full rounded-lg border bg-card p-3 text-sm outline-none"
+                  />
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Kategori, Gambar, Status */}
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div>
+              <label
+                className="block text-sm font-semibold"
+                htmlFor="categoryId"
+              >
+                {t('Kategori')}
+              </label>
+              <select
+                id="categoryId"
+                value={categoryId}
+                onChange={(e) => setCategoryId(e.target.value)}
+                className="border-line mt-1 min-h-11 w-full rounded-lg border bg-card px-3 text-sm"
+              >
+                <option value="">{t('Tanpa kategori')}</option>
+                {categories.map((cat) => (
+                  <option key={cat.id} value={cat.id}>
+                    {cat.parentId ? `— ${cat.name}` : cat.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-sm font-semibold" htmlFor="status">
+                {t('Status')}
+              </label>
+              <select
+                id="status"
+                value={status}
+                onChange={(e) =>
+                  setStatus(e.target.value as 'published' | 'hidden')
+                }
+                className="border-line mt-1 min-h-11 w-full rounded-lg border bg-card px-3 text-sm"
+              >
+                <option value="published">{t('Tampil')}</option>
+                <option value="hidden">{t('Disembunyikan')}</option>
+              </select>
             </div>
           </div>
-        </div>
 
-        <div className="mt-4 flex flex-wrap gap-5">
-          <label className="flex items-center gap-2 text-sm font-semibold">
+          <div>
+            <span className="block text-sm font-semibold">
+              {t('Gambar Produk')}
+            </span>
+            <div className="mt-2 flex items-center gap-4">
+              {imageUrl(imageKey) ? (
+                <img
+                  src={imageUrl(imageKey)!}
+                  alt=""
+                  className="border-line h-20 w-20 rounded-xl border object-cover"
+                />
+              ) : (
+                <div className="bg-page border-line text-muted flex h-20 w-20 items-center justify-center rounded-xl border text-xs">
+                  {t('Belum ada')}
+                </div>
+              )}
+              <div className="flex flex-wrap gap-2">
+                <label className="border-line inline-flex min-h-10 cursor-pointer items-center rounded-lg border px-3 text-sm font-semibold hover:bg-page">
+                  {uploading ? t('Mengunggah…') : t('Unggah Gambar')}
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    className="sr-only"
+                    disabled={uploading}
+                    onChange={(e) => handleUploadImage(e.target.files?.[0])}
+                  />
+                </label>
+                {imageKey && (
+                  <button
+                    type="button"
+                    onClick={() => setImageKey(null)}
+                    className="border-line min-h-10 rounded-lg border px-3 text-sm font-semibold text-red-600 hover:bg-red-50"
+                  >
+                    {t('Hapus')}
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+
+          <label className="flex items-center gap-2.5 text-sm font-medium">
             <input
               type="checkbox"
               checked={isTop}
-              onChange={(event) => setIsTop(event.target.checked)}
-              className="accent-primary h-5 w-5"
+              onChange={(e) => setIsTop(e.target.checked)}
+              className="h-4 w-4 accent-[var(--color-primary)]"
             />
-            {t('Tandai TOP')}
-          </label>
-          <label className="flex items-center gap-2 text-sm font-semibold">
-            <input
-              type="checkbox"
-              checked={status === 'published'}
-              onChange={(event) =>
-                setStatus(event.target.checked ? 'published' : 'hidden')
-              }
-              className="accent-primary h-5 w-5"
-            />
-            {t('Tampilkan di etalase')}
+            <span>{t('Tandai sebagai Pilihan Teratas (TOP)')}</span>
           </label>
         </div>
 
-        <div className="mt-6 flex gap-2">
-          <button
-            type="submit"
-            disabled={saving || uploading}
-            className="bg-primary min-h-11 rounded-lg px-5 text-sm font-bold text-on-primary hover:opacity-90 disabled:opacity-60"
-          >
-            {saving ? t('Menyimpan…') : t('Simpan')}
-          </button>
+        <div className="flex items-center justify-end gap-2 pt-2">
           <button
             type="button"
             onClick={() => navigate('/admin/produk')}
-            className="border-line min-h-11 rounded-lg border px-5 text-sm font-semibold hover:bg-page"
+            className="border-line min-h-11 rounded-lg border px-4 text-sm font-semibold hover:bg-page"
           >
             {t('Batal')}
+          </button>
+          <button
+            type="submit"
+            disabled={saving || uploading || uploadingDigital}
+            className="bg-primary min-h-11 rounded-lg px-5 text-sm font-bold text-on-primary hover:opacity-90 disabled:opacity-60"
+          >
+            {saving ? t('Menyimpan…') : t('Simpan Produk')}
           </button>
         </div>
       </form>

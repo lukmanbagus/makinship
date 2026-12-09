@@ -88,13 +88,18 @@ export default function PublicLayout() {
               </span>
             </p>
           )}
-          <SiteHeader siteName={settings.siteName} categories={categories} />
+          <SiteHeader
+            siteName={settings.siteName}
+            categories={categories}
+            modules={settings.modules}
+          />
           <main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-12">
             <Outlet />
           </main>
           <SiteFooter
             siteName={settings.siteName}
             disclosure={settings.affiliateDisclosure}
+            hasAffiliate={settings.modules.affiliate}
           />
         </div>
       </ProductLayoutProvider>

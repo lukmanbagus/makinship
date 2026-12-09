@@ -2,562 +2,1587 @@ import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { api, ApiError } from '../../lib/api'
 import { useLanguage } from '../../lib/language'
-import {
-  changePasswordSchema,
-  firstIssueMessage,
-} from '../../../shared/schemas'
-import { LANGUAGES, type Language } from '../../../shared/i18n'
 import { useCurrency } from '../../lib/currency'
+import { imageUrl } from '../../lib/format'
 import {
-  CURRENCIES,
-  normalizeCurrency,
-  type CurrencyCode,
-} from '../../../shared/currency'
+  decodeQrisFromImageFile,
+  renderQrisDataUrl,
+} from '../../lib/qrisBrowser'
+import { LANGUAGES, type Language } from '../../../shared/i18n'
 import {
   applyThemeColor,
   DEFAULT_THEME_COLOR,
-  generateTheme,
   normalizeHexColor,
 } from '../../../shared/theme'
+import { CURRENCIES, type CurrencyCode } from '../../../shared/currency'
 import {
-  DEFAULT_PRODUCTS_PER_PAGE,
   MAX_PRODUCTS_PER_PAGE,
   MIN_PRODUCTS_PER_PAGE,
-  normalizeProductsPerPage,
 } from '../../../shared/pagination'
-import type { AdminSettings } from '../../../shared/types'
+import type {
+  AdminSettings,
+  CreatorSocialLink,
+  DonationInputStyle,
+  EmailProvider,
+  HomepageMode,
+  PaymentNotificationLog,
+  UniqueCodeMode,
+} from '../../../shared/types'
+
+type SettingsTab =
+  | 'general'
+  | 'qris'
+  | 'email'
+  | 'donation'
+  | 'shopee'
+  | 'security'
 
 export default function Settings() {
   const { t, setLanguage } = useLanguage()
   const { setCurrency } = useCurrency()
-  const [settings, setSettings] = useState<AdminSettings | null>(null)
+
+  const [tab, setTab] = useState<SettingsTab>('general')
+  const [loading, setLoading] = useState(true)
+  const [saving, setSaving] = useState(false)
+  const [feedback, setFeedback] = useState<{
+    tone: 'ok' | 'err'
+    text: string
+  } | null>(null)
+
+  // Umum & Modul
   const [siteName, setSiteName] = useState('')
   const [bannerText, setBannerText] = useState('')
   const [heroTitle, setHeroTitle] = useState('')
   const [heroDescription, setHeroDescription] = useState('')
   const [affiliateDisclosure, setAffiliateDisclosure] = useState('')
+  const [langValue, setLangValue] = useState<Language>('en')
+  const [themeColor, setThemeColor] = useState(DEFAULT_THEME_COLOR)
+  const [currencyValue, setCurrencyValue] = useState<CurrencyCode>('IDR')
+  const [productsPerPage, setProductsPerPage] = useState('24')
+  const [modAffiliate, setModAffiliate] = useState(true)
+  const [modCommerce, setModCommerce] = useState(true)
+  const [modDonation, setModDonation] = useState(true)
+  const [homepageMode, setHomepageMode] = useState<HomepageMode>('combined')
+
+  // QRIS & Pembayaran
+  const [qrisConfigured, setQrisConfigured] = useState(false)
+  const [qrisMerchantName, setQrisMerchantName] = useState('')
+  const [qrisMerchantCity, setQrisMerchantCity] = useState('')
+  const [qrisRawInput, setQrisRawInput] = useState('')
+  const [includeOrderRef, setIncludeOrderRef] = useState(true)
+  const [uniqueCodeMode, setUniqueCodeMode] = useState<UniqueCodeMode>('add')
+  const [paymentExpiry, setPaymentExpiry] = useState('30')
+  const [hasWebhookSecret, setHasWebhookSecret] = useState(false)
+  const [webhookSecretInput, setWebhookSecretInput] = useState('')
+  const [danaRegex, setDanaRegex] = useState('')
+  const [testQrisDataUrl, setTestQrisDataUrl] = useState<string | null>(null)
+  const [testQrisMeta, setTestQrisMeta] = useState<string | null>(null)
+  const [paymentLogs, setPaymentLogs] = useState<PaymentNotificationLog[]>([])
+
+  // Email & Notifikasi
+  const [emailProvider, setEmailProvider] = useState<EmailProvider>('none')
+  const [emailFromName, setEmailFromName] = useState('')
+  const [emailFromAddress, setEmailFromAddress] = useState('')
+  const [hasEmailApiKey, setHasEmailApiKey] = useState(false)
+  const [emailApiKeyInput, setEmailApiKeyInput] = useState('')
+  const [mailgunDomain, setMailgunDomain] = useState('')
+  const [mailgunRegion, setMailgunRegion] = useState<'us' | 'eu'>('us')
+  const [emailWebhookUrl, setEmailWebhookUrl] = useState('')
+  const [adminNotifyEmail, setAdminNotifyEmail] = useState('')
+  const [hasTelegramToken, setHasTelegramToken] = useState(false)
+  const [telegramTokenInput, setTelegramTokenInput] = useState('')
+  const [telegramChatId, setTelegramChatId] = useState('')
+  const [testEmailTo, setTestEmailTo] = useState('')
+
+  // Kreator & Donasi
+  const [creatorName, setCreatorName] = useState('')
+  const [creatorBio, setCreatorBio] = useState('')
+  const [creatorAvatarKey, setCreatorAvatarKey] = useState<string | null>(null)
+  const [socialLinks, setSocialLinks] = useState<CreatorSocialLink[]>([])
+  const [donationStyle, setDonationStyle] = useState<DonationInputStyle>('presets')
+  const [donationUnitName, setDonationUnitName] = useState('Kopi')
+  const [donationUnitEmoji, setDonationUnitEmoji] = useState('☕')
+  const [donationUnitPrice, setDonationUnitPrice] = useState('15000')
+  const [donationPresetsText, setDonationPresetsText] = useState(
+    '5000, 10000, 25000, 50000, 100000',
+  )
+  const [donationMin, setDonationMin] = useState('1000')
+  const [donationMax, setDonationMax] = useState('10000000')
+  const [showLeaderboard, setShowLeaderboard] = useState(true)
+  const [profanityWords, setProfanityWords] = useState('')
+  const [uploadingAvatar, setUploadingAvatar] = useState(false)
+
+  // Shopee
   const [shopeeAppId, setShopeeAppId] = useState('')
   const [shopeeAppSecret, setShopeeAppSecret] = useState('')
-  const [clearShopeeCredentials, setClearShopeeCredentials] = useState(false)
-  const [formLanguage, setFormLanguage] = useState<Language>('en')
-  const [themeColor, setThemeColor] = useState(DEFAULT_THEME_COLOR)
-  const [themeColorText, setThemeColorText] = useState(DEFAULT_THEME_COLOR)
-  const [currency, setCurrencyState] = useState<CurrencyCode>('IDR')
-  const [productsPerPage, setProductsPerPage] = useState(
-    String(DEFAULT_PRODUCTS_PER_PAGE),
-  )
+  const [hasShopeeSecret, setHasShopeeSecret] = useState(false)
 
-  const [saving, setSaving] = useState(false)
-  const [notice, setNotice] = useState<{
-    tone: 'ok' | 'error'
-    text: string
-  } | null>(null)
-
+  // Password
   const [currentPassword, setCurrentPassword] = useState('')
   const [newPassword, setNewPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
-  const [changing, setChanging] = useState(false)
-  const [passwordNotice, setPasswordNotice] = useState<{
-    tone: 'ok' | 'error'
-    text: string
-  } | null>(null)
+  const [changingPw, setChangingPw] = useState(false)
+
+  function hydrate(s: AdminSettings) {
+    setSiteName(s.siteName)
+    setBannerText(s.bannerText)
+    setHeroTitle(s.heroTitle)
+    setHeroDescription(s.heroDescription)
+    setAffiliateDisclosure(s.affiliateDisclosure)
+    setLangValue(s.language)
+    setThemeColor(s.themeColor)
+    setCurrencyValue(s.currency as CurrencyCode)
+    setProductsPerPage(String(s.productsPerPage))
+    setModAffiliate(s.moduleAffiliateEnabled)
+    setModCommerce(s.moduleCommerceEnabled)
+    setModDonation(s.moduleDonationEnabled)
+    setHomepageMode(s.homepageMode)
+
+    setQrisConfigured(s.qrisConfigured)
+    setQrisMerchantName(s.qrisMerchantName)
+    setQrisMerchantCity(s.qrisMerchantCity)
+    setIncludeOrderRef(s.includeOrderRefInQris)
+    setUniqueCodeMode(s.uniqueCodeMode)
+    setPaymentExpiry(String(s.paymentExpiryMinutes))
+    setHasWebhookSecret(s.hasWebhookSecret)
+    setDanaRegex(s.danaNotificationRegex)
+
+    setEmailProvider(s.emailProvider)
+    setEmailFromName(s.emailFromName)
+    setEmailFromAddress(s.emailFromAddress)
+    setHasEmailApiKey(s.hasEmailApiKey)
+    setMailgunDomain(s.mailgunDomain)
+    setMailgunRegion(s.mailgunRegion)
+    setEmailWebhookUrl(s.emailWebhookUrl)
+    setAdminNotifyEmail(s.adminNotifyEmail)
+    setHasTelegramToken(s.hasTelegramBotToken)
+    setTelegramChatId(s.telegramChatId)
+
+    setCreatorName(s.creatorName)
+    setCreatorBio(s.creatorBio)
+    setCreatorAvatarKey(s.creatorAvatarKey)
+    setSocialLinks(s.creatorSocialLinks)
+    setDonationStyle(s.donationInputStyle)
+    setDonationUnitName(s.donationUnitName)
+    setDonationUnitEmoji(s.donationUnitEmoji)
+    setDonationUnitPrice(String(s.donationUnitPrice))
+    setDonationPresetsText(s.donationPresets.join(', '))
+    setDonationMin(String(s.donationMinAmount))
+    setDonationMax(String(s.donationMaxAmount))
+    setShowLeaderboard(s.donationShowLeaderboard)
+    setProfanityWords(s.donationProfanityWords)
+
+    setShopeeAppId(s.shopeeAppId)
+    setHasShopeeSecret(s.hasShopeeSecret)
+  }
+
+  async function reloadSettings() {
+    const data = await api.settings()
+    hydrate(data.settings)
+  }
 
   useEffect(() => {
     let active = true
     api
       .settings()
-      .then(({ settings: value }) => {
-        if (!active) return
-        setSettings(value)
-        setSiteName(value.siteName)
-        setBannerText(value.bannerText)
-        setHeroTitle(value.heroTitle)
-        setHeroDescription(value.heroDescription)
-        setAffiliateDisclosure(value.affiliateDisclosure)
-        setShopeeAppId(value.shopeeAppId)
-        setFormLanguage(value.language)
-        setThemeColor(value.themeColor)
-        setThemeColorText(value.themeColor)
-        setCurrencyState(normalizeCurrency(value.currency))
-        setProductsPerPage(String(normalizeProductsPerPage(value.productsPerPage)))
+      .then((data) => {
+        if (active) hydrate(data.settings)
       })
       .catch((err) => {
         if (active) {
-          setNotice({
-            tone: 'error',
+          setFeedback({
+            tone: 'err',
             text:
               err instanceof ApiError
                 ? err.message
-                : t('Pengaturan gagal dimuat.'),
+                : t('Gagal memuat pengaturan.'),
           })
         }
+      })
+      .finally(() => {
+        if (active) setLoading(false)
       })
     return () => {
       active = false
     }
-  }, [])
+  }, [t])
 
-  async function save(event: FormEvent) {
-    event.preventDefault()
-    setNotice(null)
-    if (!siteName.trim()) {
-      setNotice({ tone: 'error', text: t('Nama situs wajib diisi.') })
-      return
-    }
+  useEffect(() => {
+    if (tab !== 'qris') return
+    api
+      .paymentLogs()
+      .then((res) => setPaymentLogs(res.logs))
+      .catch(() => undefined)
+  }, [tab])
 
-    const normalizedTheme = normalizeHexColor(themeColorText)
-    if (!normalizedTheme) {
-      setNotice({ tone: 'error', text: t('Warna tidak valid.') })
-      return
-    }
-
-    const parsedPerPage = Number(productsPerPage)
-    if (
-      !Number.isInteger(parsedPerPage) ||
-      parsedPerPage < MIN_PRODUCTS_PER_PAGE ||
-      parsedPerPage > MAX_PRODUCTS_PER_PAGE
-    ) {
-      setNotice({
-        tone: 'error',
-        text: t('Jumlah produk per muatan harus antara 4 sampai 48.'),
-      })
-      return
-    }
-
+  async function savePatch(
+    patch: Record<string, unknown>,
+    successMsg = t('Pengaturan berhasil disimpan.'),
+  ) {
     setSaving(true)
+    setFeedback(null)
     try {
-      await api.updateSettings({
-        siteName: siteName.trim(),
-        bannerText: bannerText.trim(),
-        heroTitle: heroTitle.trim(),
-        heroDescription: heroDescription.trim(),
-        affiliateDisclosure: affiliateDisclosure.trim(),
-        shopeeAppId: shopeeAppId.trim(),
-        language: formLanguage,
-        themeColor: normalizedTheme,
-        currency,
-        productsPerPage: parsedPerPage,
-        ...(shopeeAppSecret ? { shopeeAppSecret } : {}),
-        ...(clearShopeeCredentials ? { clearShopeeCredentials: true } : {}),
-      })
-      setShopeeAppSecret('')
-      setClearShopeeCredentials(false)
-      setLanguage(formLanguage)
-      setThemeColor(normalizedTheme)
-      setThemeColorText(normalizedTheme)
-      applyThemeColor(normalizedTheme)
-      setCurrency(currency)
-      setNotice({ tone: 'ok', text: t('Pengaturan berhasil disimpan.') })
+      await api.updateSettings(patch)
+      await reloadSettings()
+      if (patch.language) setLanguage(patch.language as Language)
+      if (patch.themeColor) {
+        const norm = normalizeHexColor(String(patch.themeColor))
+        if (norm) applyThemeColor(norm)
+      }
+      if (patch.currency) setCurrency(patch.currency as CurrencyCode)
+      setFeedback({ tone: 'ok', text: successMsg })
     } catch (err) {
-      setNotice({
-        tone: 'error',
+      setFeedback({
+        tone: 'err',
         text:
-          err instanceof ApiError ? err.message : t('Gagal menyimpan pengaturan.'),
+          err instanceof ApiError
+            ? err.message
+            : t('Gagal menyimpan pengaturan.'),
       })
     } finally {
       setSaving(false)
     }
   }
 
-  async function changePassword(event: FormEvent) {
-    event.preventDefault()
-    setPasswordNotice(null)
-
-    const parsed = changePasswordSchema.safeParse({
-      currentPassword,
-      newPassword,
-      confirmPassword,
-    })
-    if (!parsed.success) {
-      setPasswordNotice({
-        tone: 'error',
-        text: t(firstIssueMessage(parsed.error)),
-      })
-      return
-    }
-
-    setChanging(true)
+  async function handleDecodeQrisImage(file: File | undefined) {
+    if (!file) return
+    setFeedback(null)
     try {
-      await api.changePassword(parsed.data)
-      setCurrentPassword('')
-      setNewPassword('')
-      setConfirmPassword('')
-      setPasswordNotice({ tone: 'ok', text: t('Password berhasil diubah.') })
-    } catch (err) {
-      setPasswordNotice({
-        tone: 'error',
-        text:
-          err instanceof ApiError ? err.message : t('Gagal mengubah password.'),
+      const payload = await decodeQrisFromImageFile(file)
+      setQrisRawInput(payload)
+      setFeedback({
+        tone: 'ok',
+        text: t('QRIS berhasil dibaca dari gambar. Klik "Simpan Pengaturan QRIS" untuk memvalidasi & mengaktifkan.'),
       })
-    } finally {
-      setChanging(false)
+    } catch (err) {
+      setFeedback({
+        tone: 'err',
+        text: err instanceof Error ? err.message : t('Gagal membaca gambar QRIS.'),
+      })
     }
   }
 
-  if (!settings && !notice) {
+  async function handleTestQris() {
+    setFeedback(null)
+    try {
+      const res = await api.testQris({
+        amount: 100,
+        includeOrderRef: includeOrderRef,
+      })
+      const url = await renderQrisDataUrl(res.qrisPayload, 260)
+      setTestQrisDataUrl(url)
+      setTestQrisMeta(`${res.merchantName} · Rp 100`)
+    } catch (err) {
+      setFeedback({
+        tone: 'err',
+        text: err instanceof ApiError ? err.message : t('Gagal menguji QRIS.'),
+      })
+    }
+  }
+
+  async function handleTestEmail() {
+    if (!testEmailTo.trim()) {
+      setFeedback({
+        tone: 'err',
+        text: t('Masukkan email tujuan untuk tes pengiriman.'),
+      })
+      return
+    }
+    setFeedback(null)
+    try {
+      await api.testEmail(testEmailTo.trim())
+      setFeedback({
+        tone: 'ok',
+        text: t('Email uji coba berhasil dikirim ke {email}.', {
+          email: testEmailTo.trim(),
+        }),
+      })
+    } catch (err) {
+      setFeedback({
+        tone: 'err',
+        text: err instanceof ApiError ? err.message : t('Gagal mengirim email tes.'),
+      })
+    }
+  }
+
+  async function handleTestTelegram() {
+    setFeedback(null)
+    try {
+      await api.testTelegram()
+      setFeedback({ tone: 'ok', text: t('Pesan tes Telegram berhasil dikirim.') })
+    } catch (err) {
+      setFeedback({
+        tone: 'err',
+        text:
+          err instanceof ApiError
+            ? err.message
+            : t('Gagal mengirim pesan tes Telegram.'),
+      })
+    }
+  }
+
+  async function handleAvatarUpload(file: File | undefined) {
+    if (!file) return
+    setUploadingAvatar(true)
+    try {
+      const res = await api.upload(file)
+      setCreatorAvatarKey(res.key)
+    } catch (err) {
+      setFeedback({
+        tone: 'err',
+        text: err instanceof ApiError ? err.message : t('Gagal mengunggah avatar.'),
+      })
+    } finally {
+      setUploadingAvatar(false)
+    }
+  }
+
+  async function handleChangePassword(e: FormEvent) {
+    e.preventDefault()
+    setChangingPw(true)
+    setFeedback(null)
+    try {
+      await api.changePassword({ currentPassword, newPassword, confirmPassword })
+      setCurrentPassword('')
+      setNewPassword('')
+      setConfirmPassword('')
+      setFeedback({ tone: 'ok', text: t('Password berhasil diubah.') })
+    } catch (err) {
+      setFeedback({
+        tone: 'err',
+        text: err instanceof ApiError ? err.message : t('Gagal mengubah password.'),
+      })
+    } finally {
+      setChangingPw(false)
+    }
+  }
+
+  if (loading) {
     return (
-      <div className="mx-auto max-w-2xl">
-        <div className="bg-line/40 h-6 w-40 animate-pulse rounded" />
-        <div className="bg-line/40 mt-4 h-96 animate-pulse rounded-xl" />
+      <div className="space-y-4">
+        <div className="bg-line/40 h-8 w-44 animate-pulse rounded" />
+        <div className="bg-line/40 h-72 animate-pulse rounded-xl" />
       </div>
     )
   }
 
-  const themePreview = generateTheme(
-    normalizeHexColor(themeColorText) ?? themeColor,
-  )
+  const tabs: Array<{ id: SettingsTab; label: string }> = [
+    { id: 'general', label: t('Umum & Modul') },
+    { id: 'qris', label: t('Pembayaran QRIS') },
+    { id: 'email', label: t('Email & Notifikasi') },
+    { id: 'donation', label: t('Kreator & Donasi') },
+    { id: 'shopee', label: t('Shopee API') },
+    { id: 'security', label: t('Keamanan') },
+  ]
+
+  const webhookEndpoint = `${window.location.origin}/api/webhooks/payment-notification`
 
   return (
-    <section className="mx-auto max-w-2xl">
+    <section className="mx-auto max-w-3xl">
       <h1 className="text-xl font-bold">{t('Pengaturan')}</h1>
       <p className="text-muted mt-1 text-sm">
-        {t('Sesuaikan identitas situs dan kredensial Shopee Affiliate.')}
+        {t('Atur modul aktif, pembayaran QRIS DANA, pengiriman email, dan profil kreator Anda.')}
       </p>
 
-      <form
-        onSubmit={save}
-        className="border-line mt-4 rounded-xl border bg-card p-5"
-        noValidate
-      >
-        {notice && (
-          <div
-            role="alert"
-            className={`mb-4 rounded-lg border px-3 py-2 text-sm ${
-              notice.tone === 'ok'
-                ? 'border-green-200 bg-green-50 text-green-800'
-                : 'border-red-200 bg-red-50 text-red-700'
-            }`}
-          >
-            {notice.text}
-          </div>
-        )}
-
-        <label className="block text-sm font-semibold" htmlFor="language">
-          {t('Bahasa')}
-        </label>
-        <select
-          id="language"
-          value={formLanguage}
-          onChange={(event) => setFormLanguage(event.target.value as Language)}
-          className="border-line mt-1 mb-1 min-h-11 w-full rounded-lg border bg-card px-3 text-sm"
-        >
-          {LANGUAGES.map((option) => (
-            <option key={option.value} value={option.value}>
-              {option.label}
-            </option>
-          ))}
-        </select>
-        <p className="text-muted mb-4 text-xs">
-          {t('Pilih bahasa antarmuka situs.')}
-        </p>
-
-        <label className="block text-sm font-semibold" htmlFor="themeColor">
-          {t('Warna tema')}
-        </label>
-        <div className="mt-1 flex items-center gap-2">
-          <input
-            id="themeColor"
-            type="color"
-            value={themeColor}
-            onChange={(event) => {
-              setThemeColor(event.target.value.toUpperCase())
-              setThemeColorText(event.target.value.toUpperCase())
-            }}
-            className="border-line h-11 w-14 cursor-pointer rounded-lg border bg-card p-1"
-          />
-          <input
-            value={themeColorText}
-            onChange={(event) => {
-              setThemeColorText(event.target.value)
-              const normalized = normalizeHexColor(event.target.value)
-              if (normalized) setThemeColor(normalized)
-            }}
-            aria-label={t('Kode warna')}
-            placeholder={DEFAULT_THEME_COLOR}
-            className="border-line focus:border-primary min-h-11 min-w-0 flex-1 rounded-lg border px-3 font-mono text-sm uppercase outline-none"
-          />
+      <div className="mt-4 flex gap-1.5 overflow-x-auto pb-1">
+        {tabs.map((item) => (
           <button
+            key={item.id}
             type="button"
             onClick={() => {
-              setThemeColor(DEFAULT_THEME_COLOR)
-              setThemeColorText(DEFAULT_THEME_COLOR)
+              setTab(item.id)
+              setFeedback(null)
             }}
-            title={t('Kembalikan ke warna default')}
-            className="border-line min-h-11 shrink-0 rounded-lg border px-3 text-sm font-semibold hover:bg-page"
-          >
-            {t('Default')}
-          </button>
-        </div>
-        <p className="text-muted mt-1 text-xs">
-          {t('Pilih satu warna; warna turunannya dibuat otomatis.')}
-        </p>
-        <div className="mb-4 mt-2 flex items-center gap-2" aria-hidden="true">
-          <span
-            className="border-line h-9 w-9 rounded-full border"
-            style={{ backgroundColor: themePreview.primary }}
-            title={t('Warna utama')}
-          />
-          <span
-            className="border-line h-9 w-9 rounded-full border"
-            style={{ backgroundColor: themePreview.soft }}
-            title={t('Warna lembut')}
-          />
-          <span
-            className="border-line h-9 w-9 rounded-full border"
-            style={{ backgroundColor: themePreview.text }}
-            title={t('Warna teks')}
-          />
-          <span
-            className="border-line flex h-9 w-9 items-center justify-center rounded-full border text-xs font-bold"
-            style={{
-              backgroundColor: themePreview.primary,
-              color: themePreview.onPrimary,
-            }}
-            title={t('Warna teks di atas warna utama')}
-          >
-            Aa
-          </span>
-        </div>
-
-        <label className="block text-sm font-semibold" htmlFor="currency">
-          {t('Mata uang')}
-        </label>
-        <select
-          id="currency"
-          value={currency}
-          onChange={(event) =>
-            setCurrencyState(event.target.value as CurrencyCode)
-          }
-          className="border-line mt-1 mb-1 min-h-11 w-full rounded-lg border bg-card px-3 text-sm sm:w-64"
-        >
-          {CURRENCIES.map((option) => (
-            <option key={option.code} value={option.code}>
-              {option.label}
-            </option>
-          ))}
-        </select>
-        <p className="text-muted mt-1 mb-4 text-xs">
-          {t('Tanpa konversi kurs. Pilih mata uang yang sesuai dengan harga produk Anda.')}
-        </p>
-
-        <label
-          className="block text-sm font-semibold"
-          htmlFor="productsPerPage"
-        >
-          {t('Jumlah produk per muatan')}
-        </label>
-        <input
-          id="productsPerPage"
-          type="number"
-          inputMode="numeric"
-          min={MIN_PRODUCTS_PER_PAGE}
-          max={MAX_PRODUCTS_PER_PAGE}
-          step={1}
-          value={productsPerPage}
-          onChange={(event) => setProductsPerPage(event.target.value)}
-          className="border-line focus:border-primary mt-1 min-h-11 w-full rounded-lg border px-3 text-sm outline-none sm:w-40"
-        />
-        <p className="text-muted mt-1 mb-4 text-xs">
-          {t('Jumlah produk yang dimuat setiap kali halaman publik digulir (4–48).')}
-        </p>
-
-        <label className="block text-sm font-semibold" htmlFor="siteName">
-          {t('Nama situs')}
-        </label>
-        <input
-          id="siteName"
-          value={siteName}
-          onChange={(event) => setSiteName(event.target.value)}
-          maxLength={60}
-          className="border-line focus:border-primary mt-1 mb-4 min-h-11 w-full rounded-lg border px-3 text-sm outline-none"
-        />
-
-        <label className="block text-sm font-semibold" htmlFor="bannerText">
-          {t('Tagline banner atas (opsional)')}
-        </label>
-        <input
-          id="bannerText"
-          value={bannerText}
-          onChange={(event) => setBannerText(event.target.value)}
-          maxLength={120}
-          placeholder={t('Contoh: Gratis ongkir untuk pembelian hari ini')}
-          className="border-line focus:border-primary mt-1 mb-4 min-h-11 w-full rounded-lg border px-3 text-sm outline-none"
-        />
-
-        <label className="block text-sm font-semibold" htmlFor="heroTitle">
-          {t('Judul hero')}
-        </label>
-        <input
-          id="heroTitle"
-          value={heroTitle}
-          onChange={(event) => setHeroTitle(event.target.value)}
-          maxLength={120}
-          placeholder={t('Pilihan terbaik, dikurasi untuk Anda')}
-          className="border-line focus:border-primary mt-1 mb-4 min-h-11 w-full rounded-lg border px-3 text-sm outline-none"
-        />
-
-        <label className="block text-sm font-semibold" htmlFor="heroDescription">
-          {t('Deskripsi hero')}
-        </label>
-        <textarea
-          id="heroDescription"
-          value={heroDescription}
-          onChange={(event) => setHeroDescription(event.target.value)}
-          maxLength={300}
-          rows={3}
-          className="border-line focus:border-primary mt-1 mb-4 w-full rounded-lg border px-3 py-2 text-sm outline-none"
-        />
-
-        <label
-          className="block text-sm font-semibold"
-          htmlFor="affiliateDisclosure"
-        >
-          {t('Pernyataan afiliasi (footer)')}
-        </label>
-        <textarea
-          id="affiliateDisclosure"
-          value={affiliateDisclosure}
-          onChange={(event) => setAffiliateDisclosure(event.target.value)}
-          maxLength={500}
-          rows={3}
-          className="border-line focus:border-primary mt-1 mb-4 w-full rounded-lg border px-3 py-2 text-sm outline-none"
-        />
-
-        <div className="border-line mt-2 border-t pt-4">
-          <h2 className="font-bold">{t('Shopee Affiliate API (opsional)')}</h2>
-          <p className="text-muted mt-1 text-xs">
-            {t('Isi App ID dan Secret dari akun Shopee Affiliate Anda agar pengambilan data memakai jalur resmi. Detail kredensial tidak pernah dikirim kembali ke browser.')}
-          </p>
-
-          <label className="mt-3 block text-sm font-semibold" htmlFor="appId">
-            {t('App ID')}
-          </label>
-          <input
-            id="appId"
-            value={shopeeAppId}
-            onChange={(event) => setShopeeAppId(event.target.value)}
-            maxLength={100}
-            className="border-line focus:border-primary mt-1 mb-3 min-h-11 w-full rounded-lg border px-3 text-sm outline-none"
-          />
-
-          <label className="block text-sm font-semibold" htmlFor="appSecret">
-            {t('App Secret')}
-          </label>
-          <input
-            id="appSecret"
-            type="password"
-            value={shopeeAppSecret}
-            onChange={(event) => setShopeeAppSecret(event.target.value)}
-            autoComplete="new-password"
-            placeholder={
-              settings?.hasShopeeSecret
-                ? t('Tersimpan — kosongkan untuk mempertahankan')
-                : t('Belum diisi')
-            }
-            className="border-line focus:border-primary mt-1 min-h-11 w-full rounded-lg border px-3 text-sm outline-none"
-          />
-
-          {settings?.hasShopeeSecret && (
-            <label className="mt-3 flex items-center gap-2 text-sm">
-              <input
-                type="checkbox"
-                checked={clearShopeeCredentials}
-                onChange={(event) =>
-                  setClearShopeeCredentials(event.target.checked)
-                }
-                className="accent-primary h-5 w-5"
-              />
-              {t('Hapus kredensial Shopee yang tersimpan')}
-            </label>
-          )}
-        </div>
-
-        <button
-          type="submit"
-          disabled={saving}
-          className="bg-primary mt-5 min-h-11 rounded-lg px-5 text-sm font-bold text-on-primary disabled:opacity-60"
-        >
-          {saving ? t('Menyimpan…') : t('Simpan Pengaturan')}
-        </button>
-      </form>
-
-      <form
-        onSubmit={changePassword}
-        className="border-line mt-5 rounded-xl border bg-card p-5"
-        noValidate
-      >
-        <h2 className="font-bold">{t('Ubah password')}</h2>
-        <p className="text-muted mt-1 text-xs">
-          {t('Sesi lain akan otomatis keluar setelah password diubah.')}
-        </p>
-
-        {passwordNotice && (
-          <div
-            role="alert"
-            className={`mt-3 rounded-lg border px-3 py-2 text-sm ${
-              passwordNotice.tone === 'ok'
-                ? 'border-green-200 bg-green-50 text-green-800'
-                : 'border-red-200 bg-red-50 text-red-700'
+            className={`min-h-10 shrink-0 rounded-lg px-3.5 text-xs font-bold transition ${
+              tab === item.id
+                ? 'bg-primary text-on-primary'
+                : 'border-line border bg-card text-muted hover:text-ink'
             }`}
           >
-            {passwordNotice.text}
+            {item.label}
+          </button>
+        ))}
+      </div>
+
+      {feedback && (
+        <div
+          role="status"
+          className={`mt-4 rounded-xl border px-4 py-3 text-sm ${
+            feedback.tone === 'ok'
+              ? 'border-green-200 bg-green-50 text-green-800'
+              : 'border-red-200 bg-red-50 text-red-700'
+          }`}
+        >
+          {feedback.text}
+        </div>
+      )}
+
+      {/* TAB 1: UMUM & MODUL */}
+      {tab === 'general' && (
+        <form
+          className="border-line mt-4 space-y-5 rounded-xl border bg-card p-5"
+          onSubmit={(e) => {
+            e.preventDefault()
+            savePatch({
+              siteName,
+              bannerText,
+              heroTitle,
+              heroDescription,
+              language: langValue,
+              themeColor,
+              currency: currencyValue,
+              productsPerPage: Math.min(
+                MAX_PRODUCTS_PER_PAGE,
+                Math.max(MIN_PRODUCTS_PER_PAGE, Number(productsPerPage) || 24),
+              ),
+              moduleAffiliateEnabled: modAffiliate,
+              moduleCommerceEnabled: modCommerce,
+              moduleDonationEnabled: modDonation,
+              homepageMode,
+            })
+          }}
+        >
+          <div>
+            <h2 className="text-sm font-extrabold uppercase">
+              {t('Modul Aktif (Multi-Purpose)')}
+            </h2>
+            <p className="text-muted mt-0.5 text-xs">
+              {t('Aktifkan satu, dua, atau ketiga modul sesuai kebutuhan situs Anda.')}
+            </p>
+            <div className="mt-3 space-y-2.5">
+              <label className="border-line flex cursor-pointer items-start gap-3 rounded-xl border p-3">
+                <input
+                  type="checkbox"
+                  checked={modCommerce}
+                  onChange={(e) => setModCommerce(e.target.checked)}
+                  className="mt-0.5 h-4 w-4 accent-[var(--color-primary)]"
+                />
+                <div>
+                  <p className="text-sm font-bold">{t('Toko Produk Digital')}</p>
+                  <p className="text-muted text-xs">
+                    {t('Jual produk digital sendiri dengan QRIS dinamis dan pengiriman via email.')}
+                  </p>
+                </div>
+              </label>
+
+              <label className="border-line flex cursor-pointer items-start gap-3 rounded-xl border p-3">
+                <input
+                  type="checkbox"
+                  checked={modAffiliate}
+                  onChange={(e) => setModAffiliate(e.target.checked)}
+                  className="mt-0.5 h-4 w-4 accent-[var(--color-primary)]"
+                />
+                <div>
+                  <p className="text-sm font-bold">{t('Katalog Link Afiliasi')}</p>
+                  <p className="text-muted text-xs">
+                    {t('Kurasi produk afiliasi Shopee atau platform lain tanpa transaksi.')}
+                  </p>
+                </div>
+              </label>
+
+              <label className="border-line flex cursor-pointer items-start gap-3 rounded-xl border p-3">
+                <input
+                  type="checkbox"
+                  checked={modDonation}
+                  onChange={(e) => setModDonation(e.target.checked)}
+                  className="mt-0.5 h-4 w-4 accent-[var(--color-primary)]"
+                />
+                <div>
+                  <p className="text-sm font-bold">{t('Sistem Donasi / Dukungan')}</p>
+                  <p className="text-muted text-xs">
+                    {t('Terima dukungan dana & pesan ala Buy Me a Coffee / Saweria via QRIS.')}
+                  </p>
+                </div>
+              </label>
+            </div>
           </div>
-        )}
 
-        <label
-          className="mt-3 block text-sm font-semibold"
-          htmlFor="currentPassword"
-        >
-          {t('Password saat ini')}
-        </label>
-        <input
-          id="currentPassword"
-          type="password"
-          value={currentPassword}
-          onChange={(event) => setCurrentPassword(event.target.value)}
-          autoComplete="current-password"
-          className="border-line focus:border-primary mt-1 mb-3 min-h-11 w-full rounded-lg border px-3 text-sm outline-none"
-        />
+          <div>
+            <label className="block text-sm font-semibold" htmlFor="homepageMode">
+              {t('Tampilan Halaman Utama (/)')}
+            </label>
+            <select
+              id="homepageMode"
+              value={homepageMode}
+              onChange={(e) => setHomepageMode(e.target.value as HomepageMode)}
+              className="border-line mt-1 min-h-11 w-full rounded-lg border bg-card px-3 text-sm"
+            >
+              <option value="combined">{t('Etalase Gabungan (Digital + Afiliasi)')}</option>
+              <option value="commerce">{t('Fokus Toko Produk Digital')}</option>
+              <option value="affiliate">{t('Fokus Katalog Afiliasi')}</option>
+              <option value="donation">{t('Langsung Halaman Donasi')}</option>
+            </select>
+          </div>
 
-        <label
-          className="block text-sm font-semibold"
-          htmlFor="newPassword"
-        >
-          {t('Password baru')}
-        </label>
-        <input
-          id="newPassword"
-          type="password"
-          value={newPassword}
-          onChange={(event) => setNewPassword(event.target.value)}
-          autoComplete="new-password"
-          className="border-line focus:border-primary mt-1 mb-1 min-h-11 w-full rounded-lg border px-3 text-sm outline-none"
-        />
-        <p className="text-muted mb-3 text-xs">{t('Minimal 10 karakter.')}</p>
+          <hr className="border-line" />
 
-        <label
-          className="block text-sm font-semibold"
-          htmlFor="confirmNewPassword"
-        >
-          {t('Konfirmasi password baru')}
-        </label>
-        <input
-          id="confirmNewPassword"
-          type="password"
-          value={confirmPassword}
-          onChange={(event) => setConfirmPassword(event.target.value)}
-          autoComplete="new-password"
-          className="border-line focus:border-primary mt-1 min-h-11 w-full rounded-lg border px-3 text-sm outline-none"
-        />
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label className="block text-sm font-semibold" htmlFor="siteName">
+                {t('Nama situs')}
+              </label>
+              <input
+                id="siteName"
+                value={siteName}
+                onChange={(e) => setSiteName(e.target.value)}
+                maxLength={60}
+                className="border-line mt-1 min-h-11 w-full rounded-lg border px-3 text-sm"
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-semibold" htmlFor="language">
+                {t('Bahasa')}
+              </label>
+              <select
+                id="language"
+                value={langValue}
+                onChange={(e) => setLangValue(e.target.value as Language)}
+                className="border-line mt-1 min-h-11 w-full rounded-lg border bg-card px-3 text-sm"
+              >
+                {LANGUAGES.map((l) => (
+                  <option key={l.value} value={l.value}>
+                    {l.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
 
-        <button
-          type="submit"
-          disabled={changing}
-          className="border-line mt-4 min-h-11 rounded-lg border px-5 text-sm font-bold hover:bg-page disabled:opacity-60"
+          <div>
+            <label className="block text-sm font-semibold" htmlFor="bannerText">
+              {t('Teks banner atas')}
+            </label>
+            <input
+              id="bannerText"
+              value={bannerText}
+              onChange={(e) => setBannerText(e.target.value)}
+              maxLength={120}
+              className="border-line mt-1 min-h-11 w-full rounded-lg border px-3 text-sm"
+            />
+          </div>
+
+          <div>
+            <label className="block text-sm font-semibold" htmlFor="heroTitle">
+              {t('Judul hero')}
+            </label>
+            <input
+              id="heroTitle"
+              value={heroTitle}
+              onChange={(e) => setHeroTitle(e.target.value)}
+              maxLength={120}
+              className="border-line mt-1 min-h-11 w-full rounded-lg border px-3 text-sm"
+            />
+          </div>
+
+          <div>
+            <label className="block text-sm font-semibold" htmlFor="heroDesc">
+              {t('Deskripsi hero')}
+            </label>
+            <textarea
+              id="heroDesc"
+              rows={2}
+              value={heroDescription}
+              onChange={(e) => setHeroDescription(e.target.value)}
+              maxLength={300}
+              className="border-line mt-1 w-full rounded-lg border p-3 text-sm"
+            />
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-3">
+            <div>
+              <label className="block text-sm font-semibold" htmlFor="themeColor">
+                {t('Warna tema')}
+              </label>
+              <div className="mt-1 flex items-center gap-2">
+                <input
+                  id="themeColor"
+                  type="color"
+                  value={normalizeHexColor(themeColor) ?? DEFAULT_THEME_COLOR}
+                  onChange={(e) => setThemeColor(e.target.value)}
+                  className="border-line h-11 w-12 cursor-pointer rounded-lg border p-1"
+                />
+                <input
+                  value={themeColor}
+                  onChange={(e) => setThemeColor(e.target.value)}
+                  className="border-line min-h-11 w-full rounded-lg border px-2 font-mono text-xs"
+                />
+              </div>
+            </div>
+            <div>
+              <label className="block text-sm font-semibold" htmlFor="currency">
+                {t('Mata uang')}
+              </label>
+              <select
+                id="currency"
+                value={currencyValue}
+                onChange={(e) => setCurrencyValue(e.target.value as CurrencyCode)}
+                className="border-line mt-1 min-h-11 w-full rounded-lg border bg-card px-2 text-sm"
+              >
+                {CURRENCIES.map((cur) => (
+                  <option key={cur.code} value={cur.code}>
+                    {cur.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="block text-sm font-semibold" htmlFor="perPage">
+                {t('Produk per muatan')}
+              </label>
+              <input
+                id="perPage"
+                type="number"
+                min={MIN_PRODUCTS_PER_PAGE}
+                max={MAX_PRODUCTS_PER_PAGE}
+                value={productsPerPage}
+                onChange={(e) => setProductsPerPage(e.target.value)}
+                className="border-line mt-1 min-h-11 w-full rounded-lg border px-3 text-sm"
+              />
+            </div>
+          </div>
+
+          <button
+            type="submit"
+            disabled={saving}
+            className="bg-primary min-h-11 rounded-lg px-5 text-sm font-bold text-on-primary hover:opacity-90 disabled:opacity-60"
+          >
+            {saving ? t('Menyimpan…') : t('Simpan Pengaturan Umum')}
+          </button>
+        </form>
+      )}
+
+      {/* TAB 2: PEMBAYARAN QRIS (DANA) */}
+      {tab === 'qris' && (
+        <div className="mt-4 space-y-5">
+          <form
+            className="border-line space-y-4 rounded-xl border bg-card p-5"
+            onSubmit={async (e) => {
+              e.preventDefault()
+              const patch: Record<string, unknown> = {
+                includeOrderRefInQris: includeOrderRef,
+                uniqueCodeMode,
+                paymentExpiryMinutes: Math.min(
+                  180,
+                  Math.max(10, Number(paymentExpiry) || 30),
+                ),
+                danaNotificationRegex: danaRegex,
+              }
+              if (qrisRawInput.trim()) {
+                patch.qrisStaticPayload = qrisRawInput.trim()
+              }
+              if (webhookSecretInput.trim()) {
+                patch.paymentWebhookSecret = webhookSecretInput.trim()
+              }
+              await savePatch(patch, t('Pengaturan pembayaran QRIS disimpan.'))
+              setQrisRawInput('')
+              setWebhookSecretInput('')
+            }}
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 className="text-base font-bold">
+                  {t('QRIS Statis DANA → Dinamis')}
+                </h2>
+                <p className="text-muted text-xs">
+                  {t('Unggah gambar QRIS statis dari aplikasi DANA Bisnis/Merchant. Sistem otomatis mengubahnya menjadi QRIS dinamis sesuai nominal & nomor pesanan.')}
+                </p>
+              </div>
+              {qrisConfigured && (
+                <span className="rounded-full bg-green-50 px-3 py-1 text-xs font-bold text-green-700">
+                  ✓ {qrisMerchantName}
+                  {qrisMerchantCity ? ` (${qrisMerchantCity})` : ''}
+                </span>
+              )}
+            </div>
+
+            <div className="bg-page border-line space-y-3 rounded-xl border p-4">
+              <div className="flex flex-wrap items-center gap-3">
+                <label className="bg-primary inline-flex min-h-10 cursor-pointer items-center rounded-lg px-4 text-xs font-bold text-on-primary hover:opacity-90">
+                  {t('Unggah Gambar QRIS Statis')}
+                  <input
+                    type="file"
+                    accept="image/*"
+                    className="sr-only"
+                    onChange={(e) => handleDecodeQrisImage(e.target.files?.[0])}
+                  />
+                </label>
+                {qrisConfigured && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      savePatch(
+                        { clearQris: true },
+                        t('QRIS statis telah dihapus.'),
+                      )
+                    }
+                    className="border-line min-h-10 rounded-lg border bg-card px-3 text-xs font-semibold text-red-600 hover:bg-red-50"
+                  >
+                    {t('Hapus QRIS Tersimpan')}
+                  </button>
+                )}
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold" htmlFor="qrisRaw">
+                  {t('Atau tempel teks payload QRIS mentah (000201…)')}
+                </label>
+                <textarea
+                  id="qrisRaw"
+                  rows={3}
+                  value={qrisRawInput}
+                  onChange={(e) => setQrisRawInput(e.target.value)}
+                  placeholder={
+                    qrisConfigured
+                      ? t('QRIS sudah tersimpan. Kosongkan jika tidak ingin mengganti.')
+                      : '00020101021126...'
+                  }
+                  className="border-line mt-1 w-full rounded-lg border bg-card p-2.5 font-mono text-xs outline-none"
+                />
+              </div>
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div>
+                <label className="block text-sm font-semibold" htmlFor="uniqueMode">
+                  {t('Mode Kode Unik (1–999)')}
+                </label>
+                <select
+                  id="uniqueMode"
+                  value={uniqueCodeMode}
+                  onChange={(e) =>
+                    setUniqueCodeMode(e.target.value as UniqueCodeMode)
+                  }
+                  className="border-line mt-1 min-h-11 w-full rounded-lg border bg-card px-3 text-sm"
+                >
+                  <option value="add">{t('Tambahkan ke nominal (disarankan)')}</option>
+                  <option value="subtract">{t('Kurangkan dari nominal')}</option>
+                  <option value="off">{t('Nonaktif (nominal pas)')}</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-sm font-semibold" htmlFor="expiryMin">
+                  {t('Batas Waktu Pembayaran (Menit)')}
+                </label>
+                <input
+                  id="expiryMin"
+                  type="number"
+                  min={10}
+                  max={180}
+                  value={paymentExpiry}
+                  onChange={(e) => setPaymentExpiry(e.target.value)}
+                  className="border-line mt-1 min-h-11 w-full rounded-lg border px-3 text-sm"
+                />
+              </div>
+            </div>
+
+            <label className="flex items-start gap-2.5 text-sm">
+              <input
+                type="checkbox"
+                checked={includeOrderRef}
+                onChange={(e) => setIncludeOrderRef(e.target.checked)}
+                className="mt-0.5 h-4 w-4 accent-[var(--color-primary)]"
+              />
+              <span>
+                <strong>{t('Sisipkan Nomor Pesanan pada Tag 62 QRIS')}</strong>
+                <span className="text-muted block text-xs">
+                  {t('Gunakan tombol "Uji Scan Rp 100" di bawah untuk memastikan aplikasi DANA/bank Anda menerima QRIS dinamis dengan Tag 62 aktif. Matikan jika ada bank yang menolak.')}
+                </span>
+              </span>
+            </label>
+
+            {/* Tes Scan QRIS Rp 100 */}
+            {qrisConfigured && (
+              <div className="border-line bg-page rounded-xl border p-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <p className="text-sm font-bold">
+                      {t('Uji Scan QRIS Dinamis (Rp 100)')}
+                    </p>
+                    <p className="text-muted text-xs">
+                      {t('Pindai QR uji coba ini pakai aplikasi DANA / m-banking untuk memverifikasi nominal Rp 100 muncul otomatis.')}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleTestQris}
+                    className="border-line min-h-10 rounded-lg border bg-card px-4 text-xs font-bold hover:bg-page"
+                  >
+                    {t('Buat QR Tes Rp 100')}
+                  </button>
+                </div>
+                {testQrisDataUrl && (
+                  <div className="mt-4 flex flex-col items-center">
+                    <img
+                      src={testQrisDataUrl}
+                      alt="QRIS Test Rp 100"
+                      className="h-52 w-52 rounded-lg bg-white p-2 shadow-xs"
+                    />
+                    <p className="text-muted mt-2 text-xs font-semibold">
+                      {testQrisMeta}
+                    </p>
+                  </div>
+                )}
+              </div>
+            )}
+
+            <hr className="border-line" />
+
+            {/* Auto-Confirm Webhook */}
+            <div className="space-y-3">
+              <h3 className="text-sm font-extrabold uppercase">
+                {t('Verifikasi Otomatis via Notifikasi HP (Opsional)')}
+              </h3>
+              <p className="text-muted text-xs leading-relaxed">
+                {t('Untuk konfirmasi lunas otomatis tanpa klik manual, teruskan notifikasi pembayaran masuk dari aplikasi DANA di HP Android Anda (via MacroDroid / Tasker) ke endpoint berikut:')}
+              </p>
+              <code className="border-line bg-page block overflow-x-auto rounded-lg border px-3 py-2 font-mono text-xs">
+                POST {webhookEndpoint}
+              </code>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div>
+                  <label className="block text-xs font-semibold" htmlFor="whSecret">
+                    {t('Webhook Secret (Header Authorization: Bearer …)')}
+                  </label>
+                  <input
+                    id="whSecret"
+                    type="password"
+                    value={webhookSecretInput}
+                    onChange={(e) => setWebhookSecretInput(e.target.value)}
+                    placeholder={
+                      hasWebhookSecret
+                        ? t('Sudah diatur (isi untuk mengganti)')
+                        : t('Masukkan token rahasia acak')
+                    }
+                    className="border-line mt-1 min-h-10 w-full rounded-lg border px-3 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold" htmlFor="danaRegex">
+                    {t('Pola Regex Nominal DANA')}
+                  </label>
+                  <input
+                    id="danaRegex"
+                    value={danaRegex}
+                    onChange={(e) => setDanaRegex(e.target.value)}
+                    className="border-line mt-1 min-h-10 w-full rounded-lg border px-3 font-mono text-xs"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              disabled={saving}
+              className="bg-primary min-h-11 rounded-lg px-5 text-sm font-bold text-on-primary hover:opacity-90 disabled:opacity-60"
+            >
+              {saving ? t('Menyimpan…') : t('Simpan Pengaturan QRIS')}
+            </button>
+          </form>
+
+          {paymentLogs.length > 0 && (
+            <div className="border-line rounded-xl border bg-card p-5">
+              <h3 className="text-sm font-bold">{t('Log Notifikasi Webhook Terbaru')}</h3>
+              <ul className="divide-line mt-3 divide-y text-xs">
+                {paymentLogs.slice(0, 10).map((log) => (
+                  <li key={log.id} className="py-2">
+                    <div className="flex justify-between font-semibold">
+                      <span>
+                        {log.source}{' '}
+                        {log.parsedAmount !== null
+                          ? `· Rp${log.parsedAmount.toLocaleString('id-ID')}`
+                          : ''}
+                      </span>
+                      <span
+                        className={
+                          log.matchedType ? 'text-green-700' : 'text-muted'
+                        }
+                      >
+                        {log.matchedType
+                          ? `Cocok: ${log.matchedType} #${log.matchedId}`
+                          : 'Tidak cocok'}
+                      </span>
+                    </div>
+                    <p className="text-muted mt-0.5 truncate">{log.rawBody}</p>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* TAB 3: EMAIL & NOTIFIKASI */}
+      {tab === 'email' && (
+        <form
+          className="border-line mt-4 space-y-5 rounded-xl border bg-card p-5"
+          onSubmit={async (e) => {
+            e.preventDefault()
+            const patch: Record<string, unknown> = {
+              emailProvider,
+              emailFromName,
+              emailFromAddress,
+              mailgunDomain,
+              mailgunRegion,
+              emailWebhookUrl,
+              adminNotifyEmail,
+              telegramChatId,
+            }
+            if (emailApiKeyInput.trim()) patch.emailApiKey = emailApiKeyInput.trim()
+            if (telegramTokenInput.trim()) {
+              patch.telegramBotToken = telegramTokenInput.trim()
+            }
+            await savePatch(patch, t('Pengaturan email & notifikasi disimpan.'))
+            setEmailApiKeyInput('')
+            setTelegramTokenInput('')
+          }}
         >
-          {changing ? t('Mengubah…') : t('Ubah Password')}
-        </button>
-      </form>
+          <div>
+            <h2 className="text-base font-bold">
+              {t('Pengiriman Email Produk Digital')}
+            </h2>
+            <p className="text-muted text-xs">
+              {t('Gunakan HTTP Email API agar pengiriman file produk digital berjalan cepat dan andal di Cloudflare Workers.')}
+            </p>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label className="block text-sm font-semibold" htmlFor="emailProv">
+                {t('Provider Email')}
+              </label>
+              <select
+                id="emailProv"
+                value={emailProvider}
+                onChange={(e) =>
+                  setEmailProvider(e.target.value as EmailProvider)
+                }
+                className="border-line mt-1 min-h-11 w-full rounded-lg border bg-card px-3 text-sm"
+              >
+                <option value="none">{t('Nonaktif')}</option>
+                <option value="resend">Resend (Rekomendasi)</option>
+                <option value="brevo">Brevo (Sendinblue)</option>
+                <option value="mailgun">Mailgun</option>
+                <option value="webhook">Custom HTTP Webhook</option>
+              </select>
+            </div>
+            <div>
+              <label className="block text-sm font-semibold" htmlFor="emailKey">
+                {t('API Key / Bearer Secret')}
+              </label>
+              <input
+                id="emailKey"
+                type="password"
+                value={emailApiKeyInput}
+                onChange={(e) => setEmailApiKeyInput(e.target.value)}
+                placeholder={
+                  hasEmailApiKey
+                    ? t('Tersimpan (isi untuk mengganti)')
+                    : 're_xxxxxxxx'
+                }
+                className="border-line mt-1 min-h-11 w-full rounded-lg border px-3 text-sm"
+              />
+            </div>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label className="block text-sm font-semibold" htmlFor="fromName">
+                {t('Nama Pengirim')}
+              </label>
+              <input
+                id="fromName"
+                value={emailFromName}
+                onChange={(e) => setEmailFromName(e.target.value)}
+                placeholder={siteName || 'Makinship'}
+                className="border-line mt-1 min-h-11 w-full rounded-lg border px-3 text-sm"
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-semibold" htmlFor="fromAddr">
+                {t('Alamat Email Pengirim')}
+              </label>
+              <input
+                id="fromAddr"
+                type="email"
+                value={emailFromAddress}
+                onChange={(e) => setEmailFromAddress(e.target.value)}
+                placeholder="noreply@domainanda.com"
+                className="border-line mt-1 min-h-11 w-full rounded-lg border px-3 text-sm"
+              />
+            </div>
+          </div>
+
+          {emailProvider === 'mailgun' && (
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div>
+                <label className="block text-sm font-semibold" htmlFor="mgDom">
+                  Mailgun Domain
+                </label>
+                <input
+                  id="mgDom"
+                  value={mailgunDomain}
+                  onChange={(e) => setMailgunDomain(e.target.value)}
+                  placeholder="mg.domainanda.com"
+                  className="border-line mt-1 min-h-11 w-full rounded-lg border px-3 text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-semibold" htmlFor="mgReg">
+                  Mailgun Region
+                </label>
+                <select
+                  id="mgReg"
+                  value={mailgunRegion}
+                  onChange={(e) =>
+                    setMailgunRegion(e.target.value as 'us' | 'eu')
+                  }
+                  className="border-line mt-1 min-h-11 w-full rounded-lg border bg-card px-3 text-sm"
+                >
+                  <option value="us">US (api.mailgun.net)</option>
+                  <option value="eu">EU (api.eu.mailgun.net)</option>
+                </select>
+              </div>
+            </div>
+          )}
+
+          {emailProvider === 'webhook' && (
+            <div>
+              <label className="block text-sm font-semibold" htmlFor="emailWhUrl">
+                Custom Email Webhook URL
+              </label>
+              <input
+                id="emailWhUrl"
+                type="url"
+                value={emailWebhookUrl}
+                onChange={(e) => setEmailWebhookUrl(e.target.value)}
+                placeholder="https://n8n.domainanda.com/webhook/send-email"
+                className="border-line mt-1 min-h-11 w-full rounded-lg border px-3 text-sm"
+              />
+            </div>
+          )}
+
+          <div className="bg-page border-line flex flex-wrap items-end gap-2 rounded-xl border p-3.5">
+            <div className="min-w-[200px] flex-1">
+              <label className="block text-xs font-semibold" htmlFor="testTo">
+                {t('Uji Pengiriman Email')}
+              </label>
+              <input
+                id="testTo"
+                type="email"
+                value={testEmailTo}
+                onChange={(e) => setTestEmailTo(e.target.value)}
+                placeholder="emailanda@gmail.com"
+                className="border-line mt-1 min-h-10 w-full rounded-lg border bg-card px-3 text-sm"
+              />
+            </div>
+            <button
+              type="button"
+              onClick={handleTestEmail}
+              className="border-line min-h-10 rounded-lg border bg-card px-4 text-xs font-bold hover:bg-page"
+            >
+              {t('Kirim Email Tes')}
+            </button>
+          </div>
+
+          <hr className="border-line" />
+
+          <div>
+            <h3 className="text-sm font-extrabold uppercase">
+              {t('Notifikasi Admin (Pesanan & Donasi Baru)')}
+            </h3>
+            <div className="mt-3 grid gap-4 sm:grid-cols-2">
+              <div className="sm:col-span-2">
+                <label className="block text-sm font-semibold" htmlFor="admEmail">
+                  {t('Email Notifikasi Admin (opsional)')}
+                </label>
+                <input
+                  id="admEmail"
+                  type="email"
+                  value={adminNotifyEmail}
+                  onChange={(e) => setAdminNotifyEmail(e.target.value)}
+                  placeholder="admin@domainanda.com"
+                  className="border-line mt-1 min-h-11 w-full rounded-lg border px-3 text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-semibold" htmlFor="tgToken">
+                  Telegram Bot Token
+                </label>
+                <input
+                  id="tgToken"
+                  type="password"
+                  value={telegramTokenInput}
+                  onChange={(e) => setTelegramTokenInput(e.target.value)}
+                  placeholder={
+                    hasTelegramToken
+                      ? t('Tersimpan (isi untuk mengganti)')
+                      : '123456:ABC-DEF...'
+                  }
+                  className="border-line mt-1 min-h-11 w-full rounded-lg border px-3 text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-semibold" htmlFor="tgChat">
+                  Telegram Chat ID
+                </label>
+                <input
+                  id="tgChat"
+                  value={telegramChatId}
+                  onChange={(e) => setTelegramChatId(e.target.value)}
+                  placeholder="123456789"
+                  className="border-line mt-1 min-h-11 w-full rounded-lg border px-3 text-sm"
+                />
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={handleTestTelegram}
+              className="border-line mt-3 min-h-9 rounded-lg border px-3.5 text-xs font-bold hover:bg-page"
+            >
+              {t('Kirim Tes Telegram')}
+            </button>
+          </div>
+
+          <button
+            type="submit"
+            disabled={saving}
+            className="bg-primary min-h-11 rounded-lg px-5 text-sm font-bold text-on-primary hover:opacity-90 disabled:opacity-60"
+          >
+            {saving ? t('Menyimpan…') : t('Simpan Pengaturan Email')}
+          </button>
+        </form>
+      )}
+
+      {/* TAB 4: KREATOR & DONASI */}
+      {tab === 'donation' && (
+        <form
+          className="border-line mt-4 space-y-5 rounded-xl border bg-card p-5"
+          onSubmit={(e) => {
+            e.preventDefault()
+            const parsedPresets = donationPresetsText
+              .split(',')
+              .map((s) => Math.trunc(Number(s.trim())))
+              .filter((n) => Number.isFinite(n) && n >= 1000)
+            savePatch(
+              {
+                creatorName,
+                creatorBio,
+                creatorAvatarKey,
+                creatorSocialLinks: socialLinks.filter(
+                  (l) => l.label.trim() && l.url.trim(),
+                ),
+                donationInputStyle: donationStyle,
+                donationUnitName,
+                donationUnitEmoji,
+                donationUnitPrice: Math.max(
+                  1000,
+                  Math.trunc(Number(donationUnitPrice) || 15000),
+                ),
+                donationPresets:
+                  parsedPresets.length > 0
+                    ? parsedPresets
+                    : [5000, 10000, 25000, 50000, 100000],
+                donationMinAmount: Math.max(
+                  1000,
+                  Math.trunc(Number(donationMin) || 1000),
+                ),
+                donationMaxAmount: Math.max(
+                  10000,
+                  Math.trunc(Number(donationMax) || 10000000),
+                ),
+                donationShowLeaderboard: showLeaderboard,
+                donationProfanityWords: profanityWords,
+              },
+              t('Pengaturan kreator & donasi disimpan.'),
+            )
+          }}
+        >
+          <div className="flex items-center gap-4">
+            <div className="border-line bg-page flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full border text-lg font-bold">
+              {imageUrl(creatorAvatarKey) ? (
+                <img
+                  src={imageUrl(creatorAvatarKey)!}
+                  alt=""
+                  className="h-full w-full object-cover"
+                />
+              ) : (
+                creatorName.slice(0, 1).toUpperCase() || 'M'
+              )}
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <label className="border-line inline-flex min-h-9 cursor-pointer items-center rounded-lg border px-3 text-xs font-bold hover:bg-page">
+                {uploadingAvatar ? t('Mengunggah…') : t('Unggah Avatar Kreator')}
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  className="sr-only"
+                  disabled={uploadingAvatar}
+                  onChange={(e) => handleAvatarUpload(e.target.files?.[0])}
+                />
+              </label>
+              {creatorAvatarKey && (
+                <button
+                  type="button"
+                  onClick={() => setCreatorAvatarKey(null)}
+                  className="border-line min-h-9 rounded-lg border px-3 text-xs font-semibold text-red-600"
+                >
+                  {t('Hapus')}
+                </button>
+              )}
+            </div>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label className="block text-sm font-semibold" htmlFor="cName">
+                {t('Nama Kreator')}
+              </label>
+              <input
+                id="cName"
+                value={creatorName}
+                onChange={(e) => setCreatorName(e.target.value)}
+                className="border-line mt-1 min-h-11 w-full rounded-lg border px-3 text-sm"
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-semibold" htmlFor="dStyle">
+                {t('Gaya Pilihan Nominal Donasi')}
+              </label>
+              <select
+                id="dStyle"
+                value={donationStyle}
+                onChange={(e) =>
+                  setDonationStyle(e.target.value as DonationInputStyle)
+                }
+                className="border-line mt-1 min-h-11 w-full rounded-lg border bg-card px-3 text-sm"
+              >
+                <option value="presets">
+                  {t('Tombol Nominal Cepat (ala Saweria)')}
+                </option>
+                <option value="unit">
+                  {t('Satuan Traktir / Kopi (ala Buy Me a Coffee)')}
+                </option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-sm font-semibold" htmlFor="cBio">
+              {t('Bio / Ajakan Dukungan')}
+            </label>
+            <textarea
+              id="cBio"
+              rows={2}
+              value={creatorBio}
+              onChange={(e) => setCreatorBio(e.target.value)}
+              placeholder={t('Terima kasih sudah mendukung karya open source dan konten saya!')}
+              className="border-line mt-1 w-full rounded-lg border p-3 text-sm"
+            />
+          </div>
+
+          {donationStyle === 'unit' ? (
+            <div className="bg-page border-line grid gap-3 rounded-xl border p-4 sm:grid-cols-3">
+              <div>
+                <label className="block text-xs font-semibold" htmlFor="uEmoji">
+                  {t('Emoji')}
+                </label>
+                <input
+                  id="uEmoji"
+                  value={donationUnitEmoji}
+                  onChange={(e) => setDonationUnitEmoji(e.target.value)}
+                  className="border-line mt-1 min-h-10 w-full rounded-lg border bg-card px-3 text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold" htmlFor="uName">
+                  {t('Nama Satuan')}
+                </label>
+                <input
+                  id="uName"
+                  value={donationUnitName}
+                  onChange={(e) => setDonationUnitName(e.target.value)}
+                  placeholder="Kopi"
+                  className="border-line mt-1 min-h-10 w-full rounded-lg border bg-card px-3 text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold" htmlFor="uPrice">
+                  {t('Harga per Satuan')}
+                </label>
+                <input
+                  id="uPrice"
+                  inputMode="numeric"
+                  value={donationUnitPrice}
+                  onChange={(e) => setDonationUnitPrice(e.target.value)}
+                  className="border-line mt-1 min-h-10 w-full rounded-lg border bg-card px-3 text-sm"
+                />
+              </div>
+            </div>
+          ) : (
+            <div>
+              <label className="block text-sm font-semibold" htmlFor="presets">
+                {t('Daftar Preset Nominal (pisahkan dengan koma)')}
+              </label>
+              <input
+                id="presets"
+                value={donationPresetsText}
+                onChange={(e) => setDonationPresetsText(e.target.value)}
+                className="border-line mt-1 min-h-11 w-full rounded-lg border px-3 text-sm"
+              />
+            </div>
+          )}
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label className="block text-sm font-semibold" htmlFor="dMin">
+                {t('Minimal Donasi')}
+              </label>
+              <input
+                id="dMin"
+                inputMode="numeric"
+                value={donationMin}
+                onChange={(e) => setDonationMin(e.target.value)}
+                className="border-line mt-1 min-h-11 w-full rounded-lg border px-3 text-sm"
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-semibold" htmlFor="dMax">
+                {t('Maksimal Donasi')}
+              </label>
+              <input
+                id="dMax"
+                inputMode="numeric"
+                value={donationMax}
+                onChange={(e) => setDonationMax(e.target.value)}
+                className="border-line mt-1 min-h-11 w-full rounded-lg border px-3 text-sm"
+              />
+            </div>
+          </div>
+
+          <label className="flex items-center gap-2 text-sm font-medium">
+            <input
+              type="checkbox"
+              checked={showLeaderboard}
+              onChange={(e) => setShowLeaderboard(e.target.checked)}
+              className="h-4 w-4 accent-[var(--color-primary)]"
+            />
+            {t('Tampilkan Leaderboard Pendukung Teratas')}
+          </label>
+
+          <div>
+            <label className="block text-sm font-semibold" htmlFor="profanity">
+              {t('Filter Kata Terlarang (pisahkan koma)')}
+            </label>
+            <textarea
+              id="profanity"
+              rows={2}
+              value={profanityWords}
+              onChange={(e) => setProfanityWords(e.target.value)}
+              placeholder="kata1, kata2"
+              className="border-line mt-1 w-full rounded-lg border p-3 text-sm"
+            />
+          </div>
+
+          {/* Tautan Sosial */}
+          <div>
+            <div className="flex items-center justify-between">
+              <span className="text-sm font-semibold">{t('Tautan Media Sosial')}</span>
+              <button
+                type="button"
+                onClick={() =>
+                  setSocialLinks((prev) => [...prev, { label: '', url: '' }])
+                }
+                className="text-primary-text text-xs font-bold"
+              >
+                + {t('Tambah Tautan')}
+              </button>
+            </div>
+            <div className="mt-2 space-y-2">
+              {socialLinks.map((link, idx) => (
+                <div key={idx} className="flex gap-2">
+                  <input
+                    value={link.label}
+                    onChange={(e) =>
+                      setSocialLinks((prev) =>
+                        prev.map((item, i) =>
+                          i === idx ? { ...item, label: e.target.value } : item,
+                        ),
+                      )
+                    }
+                    placeholder="YouTube"
+                    className="border-line min-h-10 w-32 rounded-lg border px-3 text-xs"
+                  />
+                  <input
+                    value={link.url}
+                    onChange={(e) =>
+                      setSocialLinks((prev) =>
+                        prev.map((item, i) =>
+                          i === idx ? { ...item, url: e.target.value } : item,
+                        ),
+                      )
+                    }
+                    placeholder="https://youtube.com/@..."
+                    className="border-line min-h-10 flex-1 rounded-lg border px-3 text-xs"
+                  />
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setSocialLinks((prev) => prev.filter((_, i) => i !== idx))
+                    }
+                    className="border-line min-h-10 rounded-lg border px-2.5 text-xs text-red-600"
+                  >
+                    ×
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <button
+            type="submit"
+            disabled={saving}
+            className="bg-primary min-h-11 rounded-lg px-5 text-sm font-bold text-on-primary hover:opacity-90 disabled:opacity-60"
+          >
+            {saving ? t('Menyimpan…') : t('Simpan Pengaturan Donasi')}
+          </button>
+        </form>
+      )}
+
+      {/* TAB 5: SHOPEE API */}
+      {tab === 'shopee' && (
+        <form
+          className="border-line mt-4 space-y-4 rounded-xl border bg-card p-5"
+          onSubmit={async (e) => {
+            e.preventDefault()
+            await savePatch({
+              affiliateDisclosure,
+              shopeeAppId,
+              shopeeAppSecret: shopeeAppSecret || undefined,
+            })
+            setShopeeAppSecret('')
+          }}
+        >
+          <div>
+            <label className="block text-sm font-semibold" htmlFor="affDisc">
+              {t('Pernyataan afiliasi (footer)')}
+            </label>
+            <textarea
+              id="affDisc"
+              rows={3}
+              value={affiliateDisclosure}
+              onChange={(e) => setAffiliateDisclosure(e.target.value)}
+              className="border-line mt-1 w-full rounded-lg border p-3 text-sm"
+            />
+          </div>
+          <div>
+            <label className="block text-sm font-semibold" htmlFor="appId">
+              Shopee Affiliate App ID
+            </label>
+            <input
+              id="appId"
+              value={shopeeAppId}
+              onChange={(e) => setShopeeAppId(e.target.value)}
+              className="border-line mt-1 min-h-11 w-full rounded-lg border px-3 text-sm"
+            />
+          </div>
+          <div>
+            <label className="block text-sm font-semibold" htmlFor="appSec">
+              Shopee Affiliate App Secret
+            </label>
+            <input
+              id="appSec"
+              type="password"
+              value={shopeeAppSecret}
+              onChange={(e) => setShopeeAppSecret(e.target.value)}
+              placeholder={
+                hasShopeeSecret
+                  ? t('Tersimpan di server (isi untuk mengganti)')
+                  : ''
+              }
+              className="border-line mt-1 min-h-11 w-full rounded-lg border px-3 text-sm"
+            />
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="submit"
+              disabled={saving}
+              className="bg-primary min-h-11 rounded-lg px-5 text-sm font-bold text-on-primary"
+            >
+              {saving ? t('Menyimpan…') : t('Simpan')}
+            </button>
+            {(shopeeAppId || hasShopeeSecret) && (
+              <button
+                type="button"
+                onClick={() =>
+                  savePatch(
+                    { clearShopeeCredentials: true },
+                    t('Kredensial Shopee dihapus.'),
+                  )
+                }
+                className="border-line min-h-11 rounded-lg border px-4 text-sm font-semibold text-red-600"
+              >
+                {t('Hapus Kredensial')}
+              </button>
+            )}
+          </div>
+        </form>
+      )}
+
+      {/* TAB 6: KEAMANAN */}
+      {tab === 'security' && (
+        <form
+          onSubmit={handleChangePassword}
+          className="border-line mt-4 space-y-4 rounded-xl border bg-card p-5"
+        >
+          <h2 className="text-base font-bold">{t('Ubah Password Admin')}</h2>
+          <div>
+            <label className="block text-sm font-semibold" htmlFor="curPw">
+              {t('Password saat ini')}
+            </label>
+            <input
+              id="curPw"
+              type="password"
+              value={currentPassword}
+              onChange={(e) => setCurrentPassword(e.target.value)}
+              required
+              className="border-line mt-1 min-h-11 w-full rounded-lg border px-3 text-sm"
+            />
+          </div>
+          <div>
+            <label className="block text-sm font-semibold" htmlFor="newPw">
+              {t('Password baru (min. 10 karakter)')}
+            </label>
+            <input
+              id="newPw"
+              type="password"
+              value={newPassword}
+              onChange={(e) => setNewPassword(e.target.value)}
+              required
+              className="border-line mt-1 min-h-11 w-full rounded-lg border px-3 text-sm"
+            />
+          </div>
+          <div>
+            <label className="block text-sm font-semibold" htmlFor="confPw">
+              {t('Konfirmasi password baru')}
+            </label>
+            <input
+              id="confPw"
+              type="password"
+              value={confirmPassword}
+              onChange={(e) => setConfirmPassword(e.target.value)}
+              required
+              className="border-line mt-1 min-h-11 w-full rounded-lg border px-3 text-sm"
+            />
+          </div>
+          <button
+            type="submit"
+            disabled={changingPw}
+            className="bg-primary min-h-11 rounded-lg px-5 text-sm font-bold text-on-primary"
+          >
+            {changingPw ? t('Mengubah…') : t('Ubah Password')}
+          </button>
+        </form>
+      )}
     </section>
   )
 }

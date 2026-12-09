@@ -7,10 +7,16 @@ import PublicLayout from './components/PublicLayout'
 import Home from './pages/Home'
 import CategoryPage from './pages/Category'
 import Search from './pages/Search'
+import ProductDetail from './pages/ProductDetail'
+import OrderStatus from './pages/OrderStatus'
+import DonationPage from './pages/Donation'
+import DonationStatus from './pages/DonationStatus'
 import AdminLayout from './pages/admin/AdminLayout'
 import Dashboard from './pages/admin/Dashboard'
 import Products from './pages/admin/Products'
 import ProductForm from './pages/admin/ProductForm'
+import AdminOrders from './pages/admin/Orders'
+import AdminDonations from './pages/admin/Donations'
 import Categories from './pages/admin/Categories'
 import Settings from './pages/admin/Settings'
 import { api, ApiError, setApiLanguage, type SetupStatus } from './lib/api'
@@ -36,7 +42,7 @@ function Placeholder({ title }: { title: string }) {
   return (
     <main className="mx-auto flex min-h-screen max-w-md flex-col items-center justify-center gap-3 px-6 text-center">
       <h1 className="text-3xl font-extrabold tracking-tight">
-        Shopi<span className="text-primary-text">lliate</span>
+        Makin<span className="text-primary-text">ship</span>
       </h1>
       <p className="text-muted text-sm">{t(title)}</p>
     </main>
@@ -116,7 +122,6 @@ export default function App() {
     return () => {
       active = false
     }
-    // changeLanguage hanya bergantung pada setter stabil.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [attempt])
 
@@ -153,6 +158,10 @@ export default function App() {
           <Route path="/" element={<Home />} />
           <Route path="/k/:slug" element={<CategoryPage />} />
           <Route path="/cari" element={<Search />} />
+          <Route path="/p/:slug" element={<ProductDetail />} />
+          <Route path="/pesanan/:code" element={<OrderStatus />} />
+          <Route path="/donasi" element={<DonationPage />} />
+          <Route path="/donasi/:code" element={<DonationStatus />} />
         </Route>
         <Route path="/admin/login" element={<Login />} />
         <Route path="/admin" element={<AdminLayout />}>
@@ -160,6 +169,8 @@ export default function App() {
           <Route path="produk" element={<Products />} />
           <Route path="produk/baru" element={<ProductForm />} />
           <Route path="produk/:id" element={<ProductForm />} />
+          <Route path="pesanan" element={<AdminOrders />} />
+          <Route path="donasi" element={<AdminDonations />} />
           <Route path="kategori" element={<Categories />} />
           <Route path="pengaturan" element={<Settings />} />
         </Route>

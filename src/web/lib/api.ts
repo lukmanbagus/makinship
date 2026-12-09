@@ -5,6 +5,15 @@ import type {
   ProductListResponse,
   PublicHomeData,
   PublicProductList,
+  PublicDigitalProduct,
+  PublicOrder,
+  OrderListResponse,
+  PublicDonationPageData,
+  PublicDonationOrder,
+  DonationListResponse,
+  Donation,
+  DonationMilestone,
+  PaymentNotificationLog,
   DashboardData,
   AdminSettings,
   UpdateInfo,
@@ -71,6 +80,7 @@ export interface ProductQuery {
   q?: string
   category?: string
   status?: string
+  type?: string
   page?: number
   limit?: number
 }
@@ -108,6 +118,7 @@ export const api = {
     category?: string
     q?: string
     sort?: string
+    type?: string
     page?: number
     limit?: number
     excludeTop?: boolean
@@ -122,7 +133,72 @@ export const api = {
       `/api/public/products${suffix ? `?${suffix}` : ''}`,
     )
   },
+  publicDigitalProduct: (slug: string) =>
+    request<{ product: PublicDigitalProduct }>(
+      `/api/public/products/${encodeURIComponent(slug)}`,
+    ),
 
+  // Public Orders (Direct Checkout)
+  createOrder: (input: {
+    productSlug: string
+    buyerName: string
+    buyerEmail: string
+    buyerNote?: string
+  }) =>
+    request<{ accessToken: string; order: PublicOrder }>('/api/public/orders', {
+      method: 'POST',
+      body: JSON.stringify(input),
+    }),
+  getPublicOrder: (code: string, token: string) =>
+    request<{ order: PublicOrder }>(
+      `/api/public/orders/${encodeURIComponent(code)}?token=${encodeURIComponent(token)}`,
+    ),
+  claimOrderPaid: (code: string, token: string) =>
+    request<{ ok: true; status: string }>(
+      `/api/public/orders/${encodeURIComponent(code)}/confirm-claim?token=${encodeURIComponent(token)}`,
+      { method: 'POST', body: JSON.stringify({}) },
+    ),
+  uploadOrderProof: (code: string, token: string, file: File) => {
+    const body = new FormData()
+    body.append('file', file)
+    return request<{ ok: true; status: string }>(
+      `/api/public/orders/${encodeURIComponent(code)}/proof?token=${encodeURIComponent(token)}`,
+      { method: 'POST', body },
+    )
+  },
+
+  // Public Donations
+  donationPage: () => request<PublicDonationPageData>('/api/public/donations'),
+  createDonation: (input: {
+    supporterName?: string
+    isAnonymous?: boolean
+    supporterEmail?: string
+    amount: number
+    message?: string
+  }) =>
+    request<{ accessToken: string; donation: PublicDonationOrder }>(
+      '/api/public/donations',
+      { method: 'POST', body: JSON.stringify(input) },
+    ),
+  getPublicDonation: (code: string, token: string) =>
+    request<{ donation: PublicDonationOrder }>(
+      `/api/public/donations/${encodeURIComponent(code)}?token=${encodeURIComponent(token)}`,
+    ),
+  claimDonationPaid: (code: string, token: string) =>
+    request<{ ok: true; status: string }>(
+      `/api/public/donations/${encodeURIComponent(code)}/confirm-claim?token=${encodeURIComponent(token)}`,
+      { method: 'POST', body: JSON.stringify({}) },
+    ),
+  uploadDonationProof: (code: string, token: string, file: File) => {
+    const body = new FormData()
+    body.append('file', file)
+    return request<{ ok: true; status: string }>(
+      `/api/public/donations/${encodeURIComponent(code)}/proof?token=${encodeURIComponent(token)}`,
+      { method: 'POST', body },
+    )
+  },
+
+  // Admin Categories & Products
   categories: () => request<CategoryListResponse>('/api/admin/categories'),
   createCategory: (input: Partial<Category> & { name: string }) =>
     request<{ category: Category }>('/api/admin/categories', {
@@ -172,6 +248,95 @@ export const api = {
       body: JSON.stringify({}),
     }),
 
+  // Admin Orders
+  adminOrders: (query: { status?: string; q?: string; page?: number; limit?: number } = {}) => {
+    const params = new URLSearchParams()
+    for (const [key, value] of Object.entries(query)) {
+      if (value !== undefined && value !== '') params.set(key, String(value))
+    }
+    const suffix = params.toString()
+    return request<OrderListResponse>(
+      `/api/admin/orders${suffix ? `?${suffix}` : ''}`,
+    )
+  },
+  confirmOrder: (id: number) =>
+    request<{ ok: true; emailSent?: boolean; emailError?: string }>(
+      `/api/admin/orders/${id}/confirm`,
+      { method: 'POST', body: JSON.stringify({}) },
+    ),
+  cancelOrder: (id: number) =>
+    request<{ ok: true }>(`/api/admin/orders/${id}/cancel`, {
+      method: 'POST',
+      body: JSON.stringify({}),
+    }),
+  resendOrderEmail: (id: number) =>
+    request<{ ok: true }>(`/api/admin/orders/${id}/resend-email`, {
+      method: 'POST',
+      body: JSON.stringify({}),
+    }),
+  resetOrderDownload: (id: number) =>
+    request<{ ok: true }>(`/api/admin/orders/${id}/reset-download`, {
+      method: 'POST',
+      body: JSON.stringify({}),
+    }),
+
+  // Admin Donations & Milestones
+  adminDonations: (query: { status?: string; page?: number; limit?: number } = {}) => {
+    const params = new URLSearchParams()
+    for (const [key, value] of Object.entries(query)) {
+      if (value !== undefined && value !== '') params.set(key, String(value))
+    }
+    const suffix = params.toString()
+    return request<DonationListResponse>(
+      `/api/admin/donations${suffix ? `?${suffix}` : ''}`,
+    )
+  },
+  confirmDonation: (id: number) =>
+    request<{ ok: true }>(`/api/admin/donations/${id}/confirm`, {
+      method: 'POST',
+      body: JSON.stringify({}),
+    }),
+  cancelDonation: (id: number) =>
+    request<{ ok: true }>(`/api/admin/donations/${id}/cancel`, {
+      method: 'POST',
+      body: JSON.stringify({}),
+    }),
+  updateDonation: (
+    id: number,
+    input: { isPublic?: boolean; message?: string | null; creatorReply?: string | null },
+  ) =>
+    request<{ donation: Donation }>(`/api/admin/donations/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(input),
+    }),
+  milestones: () => request<{ milestones: DonationMilestone[] }>('/api/admin/milestones'),
+  createMilestone: (input: {
+    title: string
+    targetAmount: number
+    startingAmount?: number
+    isActive?: boolean
+  }) =>
+    request<{ id: number }>('/api/admin/milestones', {
+      method: 'POST',
+      body: JSON.stringify(input),
+    }),
+  updateMilestone: (
+    id: number,
+    input: {
+      title?: string
+      targetAmount?: number
+      startingAmount?: number
+      isActive?: boolean
+    },
+  ) =>
+    request<{ ok: true }>(`/api/admin/milestones/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(input),
+    }),
+  deleteMilestone: (id: number) =>
+    request<{ ok: true }>(`/api/admin/milestones/${id}`, { method: 'DELETE' }),
+
+  // Admin Dashboard, Settings & Tests
   dashboard: () => request<DashboardData>('/api/admin/dashboard'),
   updateInfo: () => request<UpdateInfo>('/api/admin/update'),
   settings: () =>
@@ -181,6 +346,24 @@ export const api = {
       method: 'PATCH',
       body: JSON.stringify(input),
     }),
+  testQris: (input: { amount?: number; includeOrderRef?: boolean } = {}) =>
+    request<{ qrisPayload: string; amount: number; merchantName: string }>(
+      '/api/admin/settings/test-qris',
+      { method: 'POST', body: JSON.stringify(input) },
+    ),
+  testEmail: (to: string) =>
+    request<{ ok: true }>('/api/admin/settings/test-email', {
+      method: 'POST',
+      body: JSON.stringify({ to }),
+    }),
+  testTelegram: () =>
+    request<{ ok: true }>('/api/admin/settings/test-telegram', {
+      method: 'POST',
+      body: JSON.stringify({}),
+    }),
+  paymentLogs: () =>
+    request<{ logs: PaymentNotificationLog[] }>('/api/admin/payment-logs'),
+
   changePassword: (input: {
     currentPassword: string
     newPassword: string
@@ -195,6 +378,19 @@ export const api = {
     const body = new FormData()
     body.append('file', file)
     return request<{ key: string; url: string }>('/api/admin/upload', {
+      method: 'POST',
+      body,
+    })
+  },
+  uploadDigital: (file: File) => {
+    const body = new FormData()
+    body.append('file', file)
+    return request<{
+      key: string
+      fileName: string
+      fileSize: number
+      fileMime: string
+    }>('/api/admin/upload-digital', {
       method: 'POST',
       body,
     })

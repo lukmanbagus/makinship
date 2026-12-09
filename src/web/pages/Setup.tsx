@@ -57,7 +57,7 @@ export default function Setup({ needsToken, onInstalled }: Props) {
     <main className="mx-auto flex min-h-screen w-full max-w-md flex-col justify-center px-5 py-10">
       <div className="mb-6 text-center">
         <p className="text-2xl font-extrabold tracking-tight">
-          Shopi<span className="text-primary-text">lliate</span>
+          Makin<span className="text-primary-text">ship</span>
         </p>
         <h1 className="mt-3 text-xl font-bold">{t('Selamat datang')}</h1>
         <p className="text-muted mt-1 text-sm">

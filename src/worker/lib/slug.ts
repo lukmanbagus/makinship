@@ -26,3 +26,22 @@ export async function uniqueCategorySlug(
     candidate = `${base}-${suffix}`
   }
 }
+
+export async function uniqueProductSlug(
+  db: D1Database,
+  titleOrSlug: string,
+  excludeId?: number,
+): Promise<string> {
+  const base = slugify(titleOrSlug) || 'produk'
+  let candidate = base
+  let suffix = 1
+  for (;;) {
+    const row = await db
+      .prepare('SELECT id FROM products WHERE slug = ?1')
+      .bind(candidate)
+      .first<{ id: number }>()
+    if (!row || row.id === excludeId) return candidate
+    suffix += 1
+    candidate = `${base}-${suffix}`
+  }
+}

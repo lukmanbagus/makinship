@@ -35,7 +35,7 @@ export default function AdminFooter() {
   return (
     <footer className="border-line mt-8 border-t bg-card">
       <div className="text-muted mx-auto flex w-full max-w-5xl flex-wrap items-center justify-between gap-3 px-5 py-4 text-xs">
-        <span>{t('Shopilliate v{version}', { version: APP_VERSION })}</span>
+        <span>{t('Makinship v{version}', { version: APP_VERSION })}</span>
 
         {info?.updateAvailable && (
           <div className="flex flex-wrap items-center gap-2">

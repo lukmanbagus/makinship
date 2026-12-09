@@ -11,6 +11,13 @@ import {
   MAX_PRODUCTS_PER_PAGE,
   normalizeProductsPerPage,
 } from '../../shared/pagination'
+import { getSettingsMap } from '../lib/schema'
+import { DEFAULT_SITE_NAME, resolveModuleConfig } from '../lib/config'
+import type {
+  DeliveryType,
+  ProductType,
+  PublicDigitalProduct,
+} from '../../shared/types'
 
 export const publicRoutes = new Hono<{ Bindings: Env }>()
 
@@ -24,6 +31,14 @@ const PUBLIC_SETTING_KEYS = [
   'theme_color',
   'currency',
   'products_per_page',
+  'module_affiliate_enabled',
+  'module_commerce_enabled',
+  'module_donation_enabled',
+  'homepage_mode',
+  'qris_static_payload',
+  'creator_name',
+  'creator_bio',
+  'creator_avatar_key',
 ]
 
 interface CategoryRow {
@@ -38,9 +53,15 @@ interface CategoryRow {
 
 interface PublicProductRow {
   id: number
+  product_type: string | null
+  slug: string | null
   title: string
   price: number
+  compare_price: number | null
   sold_text: string | null
+  sales_count: number | null
+  platform_label: string | null
+  delivery_type: string | null
   image_key: string | null
   is_top: number
   affiliate_url: string | null
@@ -49,27 +70,49 @@ interface PublicProductRow {
   category_name: string | null
 }
 
-const CATEGORY_COUNT = `(SELECT COUNT(*) FROM products p
-  WHERE p.status = 'published' AND (
-    p.category_id = c.id OR p.category_id IN (
-      SELECT child.id FROM categories child WHERE child.parent_id = c.id
-    )
-  )) AS product_count`
+function buildTypeCondition(
+  enabledTypes: ProductType[],
+  requestedType?: string,
+): { sql: string | null; values: string[] } {
+  const effective =
+    requestedType === 'affiliate' || requestedType === 'digital'
+      ? enabledTypes.filter((t) => t === requestedType)
+      : enabledTypes
+  if (effective.length === 0) {
+    return { sql: '1 = 0', values: [] }
+  }
+  if (effective.length === 2) {
+    return { sql: null, values: [] }
+  }
+  return { sql: "COALESCE(p.product_type, 'affiliate') = ?", values: [effective[0]] }
+}
 
-const PRODUCT_SELECT = `SELECT p.id, p.title, p.price, p.sold_text, p.image_key,
+const PRODUCT_SELECT = `SELECT p.id, p.product_type, p.slug, p.title, p.price, p.compare_price,
+  p.sold_text, p.sales_count, p.platform_label, p.delivery_type, p.image_key,
   p.is_top, p.affiliate_url, p.shopee_url,
   c.slug AS category_slug, c.name AS category_name
   FROM products p LEFT JOIN categories c ON c.id = p.category_id`
 
 function toPublicProduct(row: PublicProductRow) {
+  const productType: ProductType =
+    row.product_type === 'digital' ? 'digital' : 'affiliate'
   return {
     id: row.id,
+    productType,
+    slug: row.slug,
     title: row.title,
     price: row.price,
+    comparePrice: row.compare_price,
     soldText: row.sold_text,
+    salesCount: row.sales_count ?? 0,
+    platformLabel: row.platform_label,
+    deliveryType: (row.delivery_type as DeliveryType | null) ?? null,
     imageKey: row.image_key,
     isTop: row.is_top === 1,
-    url: row.affiliate_url || row.shopee_url,
+    url:
+      productType === 'digital'
+        ? `/p/${row.slug ?? row.id}`
+        : row.affiliate_url || row.shopee_url,
     categorySlug: row.category_slug,
     categoryName: row.category_name,
   }
@@ -88,30 +131,43 @@ function toCategory(row: CategoryRow) {
 }
 
 publicRoutes.get('/home', async (c) => {
-  const [settingsResult, categoriesResult, topsResult] = await Promise.all([
+  const settings = await getSettingsMap(c.env.DB, PUBLIC_SETTING_KEYS)
+  const modules = resolveModuleConfig(settings)
+
+  const enabledTypes: ProductType[] = []
+  if (modules.affiliate) enabledTypes.push('affiliate')
+  if (modules.commerce) enabledTypes.push('digital')
+
+  const typeFilter = buildTypeCondition(enabledTypes)
+  const typeClause = typeFilter.sql ? ` AND ${typeFilter.sql.replace('?', '?1')}` : ''
+
+  const categoryCountSql = `(SELECT COUNT(*) FROM products p
+    WHERE p.status = 'published'${typeClause} AND (
+      p.category_id = c.id OR p.category_id IN (
+        SELECT child.id FROM categories child WHERE child.parent_id = c.id
+      )
+    )) AS product_count`
+
+  const [categoriesResult, topsResult] = await Promise.all([
     c.env.DB.prepare(
-      `SELECT key, value FROM settings WHERE key IN (${PUBLIC_SETTING_KEYS.map(
-        () => '?',
-      ).join(',')})`,
-    )
-      .bind(...PUBLIC_SETTING_KEYS)
-      .all<{ key: string; value: string }>(),
-    c.env.DB.prepare(
-      `SELECT c.*, ${CATEGORY_COUNT}
+      `SELECT c.*, ${categoryCountSql}
        FROM categories c ORDER BY c.sort_order ASC, c.name ASC`,
-    ).all<CategoryRow>(),
+    )
+      .bind(...typeFilter.values)
+      .all<CategoryRow>(),
     c.env.DB.prepare(
-      `${PRODUCT_SELECT} WHERE p.status = 'published' AND p.is_top = 1
+      `${PRODUCT_SELECT} WHERE p.status = 'published' AND p.is_top = 1${typeClause}
        ORDER BY p.created_at DESC, p.id DESC LIMIT 8`,
-    ).all<PublicProductRow>(),
+    )
+      .bind(...typeFilter.values)
+      .all<PublicProductRow>(),
   ])
 
-  const settings: Record<string, string> = {}
-  for (const row of settingsResult.results ?? []) settings[row.key] = row.value
+  const siteName = settings.site_name || DEFAULT_SITE_NAME
 
   return c.json({
     settings: {
-      siteName: settings.site_name ?? 'Shopilliate',
+      siteName,
       bannerText: settings.banner_text ?? '',
       heroTitle: settings.hero_title ?? '',
       heroDescription: settings.hero_description ?? '',
@@ -122,6 +178,11 @@ publicRoutes.get('/home', async (c) => {
         DEFAULT_THEME_COLOR,
       currency: normalizeCurrency(settings.currency ?? DEFAULT_CURRENCY),
       productsPerPage: normalizeProductsPerPage(settings.products_per_page),
+      modules,
+      qrisConfigured: Boolean((settings.qris_static_payload || '').trim()),
+      creatorName: settings.creator_name || siteName,
+      creatorBio: settings.creator_bio ?? '',
+      creatorAvatarKey: settings.creator_avatar_key || null,
     },
     categories: (categoriesResult.results ?? []).map(toCategory),
     topProducts: (topsResult.results ?? []).map(toPublicProduct),
@@ -129,13 +190,25 @@ publicRoutes.get('/home', async (c) => {
 })
 
 const SORTS: Record<string, string> = {
-  popular: 'p.click_count DESC, p.created_at DESC',
+  popular: '(p.click_count + p.sales_count * 5) DESC, p.created_at DESC',
   newest: 'p.created_at DESC, p.id DESC',
   price_asc: 'p.price ASC, p.id DESC',
   price_desc: 'p.price DESC, p.id DESC',
 }
 
 publicRoutes.get('/products', async (c) => {
+  const settings = await getSettingsMap(c.env.DB, [
+    'products_per_page',
+    'module_affiliate_enabled',
+    'module_commerce_enabled',
+    'module_donation_enabled',
+    'homepage_mode',
+  ])
+  const modules = resolveModuleConfig(settings)
+  const enabledTypes: ProductType[] = []
+  if (modules.affiliate) enabledTypes.push('affiliate')
+  if (modules.commerce) enabledTypes.push('digital')
+
   const page = Math.max(1, Number(c.req.query('page') ?? 1) || 1)
   const rawLimit = c.req.query('limit')
   let limit: number
@@ -145,25 +218,32 @@ publicRoutes.get('/products', async (c) => {
       Math.max(1, Math.trunc(Number(rawLimit)) || 24),
     )
   } else {
-    const settingRow = await c.env.DB.prepare(
-      "SELECT value FROM settings WHERE key = 'products_per_page'",
-    ).first<{ value: string }>()
-    limit = normalizeProductsPerPage(settingRow?.value)
+    limit = normalizeProductsPerPage(settings.products_per_page)
   }
   const q = (c.req.query('q') ?? '').trim()
-  const sort = SORTS[c.req.query('sort') ?? 'popular'] ? (c.req.query('sort') ?? 'popular') : 'popular'
+  const sort = SORTS[c.req.query('sort') ?? 'popular']
+    ? (c.req.query('sort') ?? 'popular')
+    : 'popular'
   const categorySlug = c.req.query('category')
   const excludeTopParam = c.req.query('excludeTop')
   const excludeTop = excludeTopParam === '1' || excludeTopParam === 'true'
+  const requestedType = c.req.query('type')
 
   let category: CategoryRow | null = null
   let categoryIds: number[] = []
   let subcategories: CategoryRow[] = []
   let parent: { slug: string; name: string } | null = null
 
+  const categoryCountSql = `(SELECT COUNT(*) FROM products p
+    WHERE p.status = 'published' AND (
+      p.category_id = c.id OR p.category_id IN (
+        SELECT child.id FROM categories child WHERE child.parent_id = c.id
+      )
+    )) AS product_count`
+
   if (categorySlug) {
     category = await c.env.DB.prepare(
-      `SELECT c.*, ${CATEGORY_COUNT}
+      `SELECT c.*, ${categoryCountSql}
        FROM categories c WHERE c.slug = ?1`,
     )
       .bind(categorySlug)
@@ -175,7 +255,7 @@ publicRoutes.get('/products', async (c) => {
 
     const rootId = category.parent_id ?? category.id
     const childrenResult = await c.env.DB.prepare(
-      `SELECT c.*, ${CATEGORY_COUNT}
+      `SELECT c.*, ${categoryCountSql}
        FROM categories c WHERE c.parent_id = ?1
        ORDER BY c.sort_order ASC, c.name ASC`,
     )
@@ -197,6 +277,16 @@ publicRoutes.get('/products', async (c) => {
 
   const conditions = ["p.status = 'published'"]
   const values: unknown[] = []
+
+  const typeFilter = buildTypeCondition(enabledTypes, requestedType)
+  if (typeFilter.sql) {
+    if (typeFilter.values.length) {
+      values.push(typeFilter.values[0])
+      conditions.push(typeFilter.sql.replace('?', `?${values.length}`))
+    } else {
+      conditions.push(typeFilter.sql)
+    }
+  }
 
   if (excludeTop) {
     conditions.push('p.is_top = 0')
@@ -238,6 +328,67 @@ publicRoutes.get('/products', async (c) => {
     parent,
     subcategories: subcategories.map(toCategory),
   })
+})
+
+/** Detail publik untuk produk digital (`/api/public/products/:slug`). */
+publicRoutes.get('/products/:slug', async (c) => {
+  const settings = await getSettingsMap(c.env.DB, ['module_commerce_enabled'])
+  if (settings.module_commerce_enabled === 'false') {
+    return apiError(c, 'MODULE_DISABLED', 'Toko produk digital sedang tidak aktif.', 404)
+  }
+
+  const slug = c.req.param('slug').trim()
+  const row = await c.env.DB.prepare(
+    `SELECT p.*, c.slug AS category_slug, c.name AS category_name
+     FROM products p LEFT JOIN categories c ON c.id = p.category_id
+     WHERE p.slug = ?1 AND p.product_type = 'digital' AND p.status = 'published'`,
+  )
+    .bind(slug)
+    .first<{
+      id: number
+      slug: string
+      title: string
+      description: string | null
+      price: number
+      compare_price: number | null
+      image_key: string | null
+      is_top: number
+      sales_count: number
+      sold_text: string | null
+      delivery_type: string | null
+      digital_file_name: string | null
+      digital_file_size: number | null
+      download_limit: number
+      download_expiry_days: number
+      category_slug: string | null
+      category_name: string | null
+    }>()
+
+  if (!row) {
+    return apiError(c, 'NOT_FOUND', 'Produk digital tidak ditemukan.', 404)
+  }
+
+  const product: PublicDigitalProduct = {
+    id: row.id,
+    slug: row.slug,
+    title: row.title,
+    description: row.description ?? '',
+    price: row.price,
+    comparePrice: row.compare_price,
+    imageKey: row.image_key,
+    isTop: row.is_top === 1,
+    salesCount: row.sales_count ?? 0,
+    soldText: row.sold_text,
+    deliveryType: (row.delivery_type ?? 'file') as DeliveryType,
+    digitalFileName: row.digital_file_name,
+    digitalFileSize: row.digital_file_size,
+    downloadLimit: row.download_limit || 5,
+    downloadExpiryDays: row.download_expiry_days || 7,
+    categorySlug: row.category_slug,
+    categoryName: row.category_name,
+  }
+
+  return c.json({ product })
 })
 
 export const clickRoutes = new Hono<{ Bindings: Env }>()

@@ -11,6 +11,9 @@ import { authRoutes } from './routes/auth'
 import { adminRoutes } from './routes/admin'
 import { imgRoutes } from './routes/img'
 import { publicRoutes, clickRoutes } from './routes/public'
+import { publicOrderRoutes, downloadRoutes } from './routes/orders'
+import { publicDonationRoutes } from './routes/donations'
+import { webhookRoutes } from './routes/webhooks'
 
 const app = new Hono<AppEnv>()
 
@@ -28,7 +31,11 @@ app.get('/api/me', requireAuth(), (c) =>
   c.json({ username: c.get('username') }),
 )
 app.route('/api/admin', adminRoutes)
+app.route('/api/public/orders', publicOrderRoutes)
+app.route('/api/public/donations', publicDonationRoutes)
 app.route('/api/public', publicRoutes)
+app.route('/api/downloads', downloadRoutes)
+app.route('/api/webhooks', webhookRoutes)
 app.route('/api/click', clickRoutes)
 app.route('/img', imgRoutes)
 

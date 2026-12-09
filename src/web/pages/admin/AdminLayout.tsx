@@ -11,6 +11,8 @@ export default function AdminLayout() {
   const links = [
     { to: '/admin', label: t('Dashboard'), end: true },
     { to: '/admin/produk', label: t('Produk'), end: false },
+    { to: '/admin/pesanan', label: t('Pesanan'), end: false },
+    { to: '/admin/donasi', label: t('Donasi'), end: false },
     { to: '/admin/kategori', label: t('Kategori'), end: false },
     { to: '/admin/pengaturan', label: t('Pengaturan'), end: false },
   ]
@@ -63,10 +65,17 @@ export default function AdminLayout() {
       <header className="border-line border-b bg-card">
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-5 py-3">
           <Link to="/admin" className="text-lg font-extrabold tracking-tight">
-            Shopi<span className="text-primary-text">lliate</span>
+            Makin<span className="text-primary-text">ship</span>
             <span className="text-muted ml-2 text-xs font-medium">Admin</span>
           </Link>
           <div className="flex items-center gap-3">
+            <Link
+              to="/"
+              target="_blank"
+              className="text-muted hidden text-xs font-semibold hover:text-primary-text sm:inline"
+            >
+              {t('Lihat Situs')} ↗
+            </Link>
             <span className="text-muted hidden text-sm sm:inline">
               {username}
             </span>

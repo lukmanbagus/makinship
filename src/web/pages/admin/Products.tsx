@@ -27,6 +27,7 @@ export default function Products() {
   const [search, setSearch] = useState('')
   const [category, setCategory] = useState('')
   const [status, setStatus] = useState('')
+  const [productType, setProductType] = useState('')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [busyId, setBusyId] = useState<number | null>(null)
@@ -51,7 +52,14 @@ export default function Products() {
     setLoading(true)
     setError(null)
     api
-      .products({ q: search, category, status, page, limit: LIMIT })
+      .products({
+        q: search,
+        category,
+        status,
+        type: productType,
+        page,
+        limit: LIMIT,
+      })
       .then((data) => {
         if (!active) return
         setProducts(data.products)
@@ -69,7 +77,7 @@ export default function Products() {
     return () => {
       active = false
     }
-  }, [search, category, status, page])
+  }, [search, category, status, productType, page])
 
   async function toggleStatus(product: Product) {
     setBusyId(product.id)
@@ -80,7 +88,9 @@ export default function Products() {
         items.map((item) => (item.id === product.id ? data.product : item)),
       )
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : t('Gagal mengubah status.'))
+      setError(
+        err instanceof ApiError ? err.message : t('Gagal mengubah status.'),
+      )
     } finally {
       setBusyId(null)
     }
@@ -96,7 +106,9 @@ export default function Products() {
       )
     } catch (err) {
       setError(
-        err instanceof ApiError ? err.message : t('Gagal sinkron ulang produk.'),
+        err instanceof ApiError
+          ? err.message
+          : t('Gagal sinkron ulang produk.'),
       )
     } finally {
       setBusyId(null)
@@ -106,7 +118,7 @@ export default function Products() {
   async function remove(product: Product) {
     const confirmed = window.confirm(
       t(
-        'Hapus produk "{title}"? Gambar dan riwayat klik ikut dihapus. Tindakan ini tidak bisa dibatalkan.',
+        'Hapus produk "{title}"? Gambar dan data terkait ikut dihapus. Tindakan ini tidak bisa dibatalkan.',
         { title: product.title },
       ),
     )
@@ -117,7 +129,9 @@ export default function Products() {
       setProducts((items) => items.filter((item) => item.id !== product.id))
       setTotal((value) => Math.max(0, value - 1))
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : t('Gagal menghapus produk.'))
+      setError(
+        err instanceof ApiError ? err.message : t('Gagal menghapus produk.'),
+      )
     } finally {
       setBusyId(null)
     }
@@ -159,6 +173,19 @@ export default function Products() {
           aria-label={t('Cari produk')}
           className="border-line focus:border-primary min-h-11 flex-1 rounded-lg border bg-card px-3 text-sm outline-none"
         />
+        <select
+          value={productType}
+          onChange={(event) => {
+            setProductType(event.target.value)
+            setPage(1)
+          }}
+          aria-label={t('Filter tipe')}
+          className="border-line min-h-11 rounded-lg border bg-card px-3 text-sm"
+        >
+          <option value="">{t('Semua tipe')}</option>
+          <option value="digital">{t('Produk Digital')}</option>
+          <option value="affiliate">{t('Afiliasi')}</option>
+        </select>
         <select
           value={category}
           onChange={(event) => {
@@ -204,7 +231,7 @@ export default function Products() {
           <div className="px-5 py-12 text-center">
             <p className="font-semibold">{t('Belum ada produk.')}</p>
             <p className="text-muted mt-1 text-sm">
-              {t('Tambahkan produk pertama Anda dengan menempelkan link Shopee.')}
+              {t('Tambahkan produk digital sendiri atau produk afiliasi pertama Anda.')}
             </p>
             <Link
               to="/admin/produk/baru"
@@ -215,14 +242,15 @@ export default function Products() {
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[720px] text-left text-sm">
+            <table className="w-full min-w-[760px] text-left text-sm">
               <thead className="bg-page text-muted text-xs uppercase">
                 <tr>
                   <th className="px-4 py-3 font-semibold">{t('Produk')}</th>
+                  <th className="px-4 py-3 font-semibold">{t('Tipe')}</th>
                   <th className="px-4 py-3 font-semibold">{t('Harga')}</th>
                   <th className="px-4 py-3 font-semibold">{t('Kategori')}</th>
                   <th className="px-4 py-3 font-semibold">{t('Status')}</th>
-                  <th className="px-4 py-3 font-semibold">{t('Klik')}</th>
+                  <th className="px-4 py-3 font-semibold">{t('Performa')}</th>
                   <th className="px-4 py-3 text-right font-semibold">{t('Aksi')}</th>
                 </tr>
               </thead>
@@ -245,16 +273,40 @@ export default function Products() {
                           </div>
                         )}
                         <div>
-                          <p className="line-clamp-1 max-w-[260px] font-semibold">
+                          <p className="line-clamp-1 max-w-[240px] font-semibold">
                             {product.title}
                           </p>
-                          {product.isTop && (
-                            <span className="bg-primary-soft text-primary-ink mt-1 inline-block rounded px-1.5 py-0.5 text-[10px] font-bold">
-                              TOP
-                            </span>
-                          )}
+                          <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                            {product.isTop && (
+                              <span className="bg-primary-soft text-primary-ink rounded px-1.5 py-0.5 text-[10px] font-bold">
+                                TOP
+                              </span>
+                            )}
+                            {product.productType === 'digital' && product.slug && (
+                              <Link
+                                to={`/p/${product.slug}`}
+                                target="_blank"
+                                className="text-muted text-[11px] hover:text-primary-text"
+                              >
+                                /p/{product.slug}
+                              </Link>
+                            )}
+                          </div>
                         </div>
                       </div>
+                    </td>
+                    <td className="px-4 py-3">
+                      <span
+                        className={`rounded-full px-2 py-0.5 text-xs font-bold ${
+                          product.productType === 'digital'
+                            ? 'bg-ink text-white'
+                            : 'bg-primary-soft text-primary-ink'
+                        }`}
+                      >
+                        {product.productType === 'digital'
+                          ? t('Digital')
+                          : product.platformLabel || t('Afiliasi')}
+                      </span>
                     </td>
                     <td className="px-4 py-3 font-semibold">
                       {formatPrice(product.price)}
@@ -275,7 +327,11 @@ export default function Products() {
                           : t('Disembunyikan')}
                       </span>
                     </td>
-                    <td className="px-4 py-3">{product.clickCount}</td>
+                    <td className="text-muted px-4 py-3 text-xs font-semibold">
+                      {product.productType === 'digital'
+                        ? t('{count} terjual', { count: product.salesCount })
+                        : t('{count} klik', { count: product.clickCount })}
+                    </td>
                     <td className="px-4 py-3">
                       <div className="flex justify-end gap-1">
                         <IconButton
@@ -283,12 +339,15 @@ export default function Products() {
                           label={t('Edit')}
                           icon={<PencilIcon />}
                         />
-                        <IconButton
-                          label={t('Sinkron')}
-                          icon={<RefreshIcon />}
-                          onClick={() => sync(product)}
-                          disabled={busyId === product.id}
-                        />
+                        {product.productType === 'affiliate' &&
+                          product.shopeeUrl.includes('shopee') && (
+                            <IconButton
+                              label={t('Sinkron')}
+                              icon={<RefreshIcon />}
+                              onClick={() => sync(product)}
+                              disabled={busyId === product.id}
+                            />
+                          )}
                         <IconButton
                           label={
                             product.status === 'published'

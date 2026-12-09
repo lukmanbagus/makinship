@@ -1,21 +1,29 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
-import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import type { Category } from '../../shared/types'
+import { Link, NavLink, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
+import type { Category, ModuleConfig } from '../../shared/types'
 import { useLanguage } from '../lib/language'
 import CategoryChips from './CategoryChips'
 
 export default function SiteHeader({
   siteName,
   categories,
+  modules,
 }: {
   siteName: string
   categories: Category[]
+  modules: ModuleConfig
 }) {
   const navigate = useNavigate()
+  const location = useLocation()
   const { t } = useLanguage()
   const [params] = useSearchParams()
   const [query, setQuery] = useState(params.get('q') ?? '')
+
+  const hasCatalog = modules.affiliate || modules.commerce
+  const isDonationRoute =
+    location.pathname.startsWith('/donasi') ||
+    (location.pathname === '/' && modules.homepageMode === 'donation')
 
   function handleSearch(event: FormEvent) {
     event.preventDefault()
@@ -36,45 +44,85 @@ export default function SiteHeader({
           <span className="text-primary-text">.</span>
         </Link>
 
-        <form
-          onSubmit={handleSearch}
-          role="search"
-          className="order-last flex w-full min-w-0 basis-full sm:order-none sm:w-auto sm:basis-auto sm:flex-1"
-        >
-          <label htmlFor="search-input" className="sr-only">
-            {t('Cari produk')}
-          </label>
-          <input
-            id="search-input"
-            type="search"
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder={t('Cari produk pilihan…')}
-            className="border-primary focus:ring-primary/20 min-h-11 w-full min-w-0 rounded-l-full border-2 border-r-0 bg-card pr-3 pl-4 text-sm outline-none focus:ring-2"
-          />
-          <button
-            type="submit"
-            aria-label={t('Cari')}
-            className="bg-primary flex min-h-11 min-w-11 items-center justify-center rounded-r-full px-4 text-on-primary"
+        {hasCatalog && (
+          <form
+            onSubmit={handleSearch}
+            role="search"
+            className="order-last flex w-full min-w-0 basis-full sm:order-none sm:w-auto sm:basis-auto sm:flex-1"
           >
-            <svg
-              viewBox="0 0 24 24"
-              className="h-5 w-5"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.2"
-              aria-hidden="true"
+            <label htmlFor="search-input" className="sr-only">
+              {t('Cari produk')}
+            </label>
+            <input
+              id="search-input"
+              type="search"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder={t('Cari produk pilihan…')}
+              className="border-primary focus:ring-primary/20 min-h-11 w-full min-w-0 rounded-l-full border-2 border-r-0 bg-card pr-3 pl-4 text-sm outline-none focus:ring-2"
+            />
+            <button
+              type="submit"
+              aria-label={t('Cari')}
+              className="bg-primary flex min-h-11 min-w-11 items-center justify-center rounded-r-full px-4 text-on-primary"
             >
-              <circle cx="11" cy="11" r="7" />
-              <path d="m20 20-3.5-3.5" strokeLinecap="round" />
-            </svg>
-          </button>
-        </form>
+              <svg
+                viewBox="0 0 24 24"
+                className="h-5 w-5"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.2"
+                aria-hidden="true"
+              >
+                <circle cx="11" cy="11" r="7" />
+                <path d="m20 20-3.5-3.5" strokeLinecap="round" />
+              </svg>
+            </button>
+          </form>
+        )}
+
+        <nav
+          aria-label={t('Navigasi utama')}
+          className={`flex items-center gap-2 ${hasCatalog ? '' : 'ml-auto'}`}
+        >
+          {hasCatalog && modules.homepageMode !== 'donation' && (
+            <NavLink
+              to="/"
+              end
+              className={({ isActive }) =>
+                `hidden min-h-10 items-center rounded-full px-3.5 text-sm font-semibold sm:inline-flex ${
+                  isActive
+                    ? 'bg-primary-soft text-primary-ink'
+                    : 'text-muted hover:bg-page'
+                }`
+              }
+            >
+              {t('Etalase')}
+            </NavLink>
+          )}
+          {modules.donation && (
+            <NavLink
+              to={modules.homepageMode === 'donation' ? '/' : '/donasi'}
+              className={({ isActive }) =>
+                `inline-flex min-h-10 items-center gap-1.5 rounded-full px-4 text-sm font-bold transition ${
+                  isActive
+                    ? 'bg-primary text-on-primary'
+                    : 'bg-primary-soft text-primary-ink hover:opacity-90'
+                }`
+              }
+            >
+              <span aria-hidden="true">♥</span>
+              <span>{t('Dukung')}</span>
+            </NavLink>
+          )}
+        </nav>
       </div>
 
-      <div className="mx-auto w-full max-w-6xl px-4 pb-2.5">
-        <CategoryChips categories={categories} />
-      </div>
+      {hasCatalog && !isDonationRoute && categories.length > 0 && (
+        <div className="mx-auto w-full max-w-6xl px-4 pb-2.5">
+          <CategoryChips categories={categories} />
+        </div>
+      )}
     </header>
   )
 }
