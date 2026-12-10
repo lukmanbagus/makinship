@@ -23,3 +23,8 @@ Lihat spesifikasi lengkap di [PRD.md](PRD.md).
 ## Upgrade dari Shopilliate v1
 
 Instalasi Shopilliate v1 dapat langsung di-upgrade ke Makinship v2.0 tanpa migrasi database manual. `ensureSchema()` otomatis menambahkan kolom dan tabel baru secara idempoten sambil mempertahankan seluruh produk, kategori, dan klik lama sebagai produk bertipe `affiliate`.
+
+## Lisensi
+
+Proyek ini dirilis di bawah [Lisensi MIT](../LICENSE).
+

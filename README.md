@@ -67,3 +67,8 @@ npm run publish
 | `npm run reset-password` | Reset the admin password |
 | `npm test` | Run unit tests |
 | `npm run typecheck` | Type-check Worker and Web apps |
+
+## License
+
+This project is licensed under the [MIT License](LICENSE).
+
