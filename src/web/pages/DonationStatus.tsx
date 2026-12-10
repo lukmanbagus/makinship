@@ -5,6 +5,7 @@ import { useCurrency } from '../lib/currency'
 import { useLanguage } from '../lib/language'
 import { useSite } from '../components/PublicLayout'
 import QrisPaymentCard from '../components/QrisPaymentCard'
+import { HeartIcon } from '../components/icons'
 import type { PublicDonationOrder } from '../../shared/types'
 
 export default function DonationStatus() {
@@ -92,13 +93,13 @@ export default function DonationStatus() {
 
   return (
     <div className="mx-auto mt-6 max-w-lg space-y-5">
-      <div className="border-line rounded-2xl border bg-card p-5">
-        <p className="text-muted text-xs font-semibold">
+      <div className="border-line rounded-2xl border bg-card p-5 shadow-xs">
+        <p className="text-muted font-mono text-xs font-semibold">
           {t('Dukungan')} {donation.donationCode}
         </p>
-        <h1 className="mt-0.5 text-lg font-extrabold">
+        <h1 className="mt-0.5 text-lg font-extrabold tabular-nums">
           {t('Dari {name} · {amount}', {
-            name: donation.supporterName,
+            name: donation.isAnonymous ? t('Anonim') : donation.supporterName,
             amount: formatPrice(donation.baseAmount),
           })}
         </h1>
@@ -133,16 +134,17 @@ export default function DonationStatus() {
 
       {donation.status === 'paid' && (
         <div className="border-line rounded-2xl border bg-card p-6 text-center shadow-sm">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-green-100 text-xl font-bold text-green-700">
-            ♥
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-green-100 text-green-700">
+            <HeartIcon className="h-6 w-6" />
           </div>
           <h2 className="mt-3 text-xl font-extrabold">
             {t('Terima Kasih Banyak!')}
           </h2>
           <p className="text-muted mt-1 text-sm">
-            {t('Dukungan Anda sebesar {amount} telah terkonfirmasi dan tampil di halaman dukungan.', {
-              amount: formatPrice(donation.baseAmount),
-            })}
+            {t(
+              'Dukungan Anda sebesar {amount} telah terkonfirmasi dan tampil di halaman dukungan.',
+              { amount: formatPrice(donation.baseAmount) },
+            )}
           </p>
           <Link
             to={backHref}

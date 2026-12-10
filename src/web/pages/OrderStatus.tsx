@@ -5,6 +5,11 @@ import { useCurrency } from '../lib/currency'
 import { useLanguage } from '../lib/language'
 import { useSite } from '../components/PublicLayout'
 import QrisPaymentCard from '../components/QrisPaymentCard'
+import {
+  CheckIcon,
+  DownloadIcon,
+  ExternalLinkIcon,
+} from '../components/icons'
 import type { PublicOrder } from '../../shared/types'
 
 export default function OrderStatus() {
@@ -87,10 +92,10 @@ export default function OrderStatus() {
 
   return (
     <div className="mx-auto mt-6 max-w-lg space-y-5">
-      <div className="border-line rounded-2xl border bg-card p-5">
+      <div className="border-line rounded-2xl border bg-card p-5 shadow-xs">
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div>
-            <p className="text-muted text-xs font-semibold">
+            <p className="text-muted font-mono text-xs font-semibold">
               {t('Pesanan')} {order.orderCode}
             </p>
             <h1 className="mt-0.5 text-lg font-extrabold">
@@ -151,8 +156,8 @@ export default function OrderStatus() {
       {order.status === 'paid' && (
         <div className="border-line rounded-2xl border bg-card p-6 shadow-sm">
           <div className="flex items-center gap-3">
-            <span className="flex h-10 w-10 items-center justify-center rounded-full bg-green-100 text-lg font-bold text-green-700">
-              ✓
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-green-100 text-green-700">
+              <CheckIcon className="h-5 w-5" />
             </span>
             <div>
               <h2 className="text-base font-extrabold">
@@ -169,7 +174,7 @@ export default function OrderStatus() {
           <div className="mt-5 space-y-4">
             {order.downloadUrl && (
               <div className="bg-page border-line rounded-xl border p-4">
-                <p className="text-xs font-bold uppercase">
+                <p className="text-xs font-bold tracking-wide uppercase">
                   {t('Unduh Produk Digital')}
                 </p>
                 {order.downloadFileName && (
@@ -179,11 +184,12 @@ export default function OrderStatus() {
                 )}
                 <a
                   href={order.downloadUrl}
-                  className="bg-primary mt-3 inline-flex min-h-11 w-full items-center justify-center rounded-xl px-4 text-sm font-extrabold text-on-primary hover:opacity-90"
+                  className="bg-primary mt-3 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl px-4 text-sm font-extrabold text-on-primary shadow-xs transition hover:opacity-90"
                 >
-                  {t('Unduh Sekarang')}
+                  <DownloadIcon className="h-4 w-4" />
+                  <span>{t('Unduh Sekarang')}</span>
                 </a>
-                <p className="text-muted mt-2 text-center text-[11px]">
+                <p className="text-muted mt-2 text-center text-xs tabular-nums">
                   {t('Kuota unduhan: {used} / {max} kali', {
                     used: order.downloadCount,
                     max: order.maxDownloads,
@@ -194,23 +200,24 @@ export default function OrderStatus() {
 
             {order.digitalExternalUrl && (
               <div className="bg-page border-line rounded-xl border p-4">
-                <p className="text-xs font-bold uppercase">
+                <p className="text-xs font-bold tracking-wide uppercase">
                   {t('Tautan Akses Produk')}
                 </p>
                 <a
                   href={order.digitalExternalUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-primary-text mt-2 block break-all text-sm font-bold underline"
+                  className="text-primary-text mt-2 inline-flex items-center gap-1.5 break-all text-sm font-bold underline underline-offset-2"
                 >
-                  {order.digitalExternalUrl}
+                  <span>{order.digitalExternalUrl}</span>
+                  <ExternalLinkIcon className="h-4 w-4 shrink-0" />
                 </a>
               </div>
             )}
 
             {order.digitalNote && (
               <div className="bg-page border-line rounded-xl border p-4">
-                <p className="text-xs font-bold uppercase">
+                <p className="text-xs font-bold tracking-wide uppercase">
                   {t('Catatan & Info Akses')}
                 </p>
                 <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed">
@@ -222,7 +229,9 @@ export default function OrderStatus() {
 
           <div className="border-line mt-5 flex items-center justify-between border-t pt-4 text-xs">
             <span className="text-muted">{t('Total dibayar')}</span>
-            <span className="font-bold">{formatPrice(order.payableAmount)}</span>
+            <span className="font-bold tabular-nums">
+              {formatPrice(order.payableAmount)}
+            </span>
           </div>
         </div>
       )}

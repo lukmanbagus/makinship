@@ -142,7 +142,7 @@ export default function Dashboard() {
             className="border-line rounded-xl border bg-card p-4"
           >
             <p className="text-muted text-xs font-semibold">{card.label}</p>
-            <p className="text-primary-text mt-1 text-2xl font-extrabold">
+            <p className="text-primary-text mt-1 text-2xl font-extrabold tabular-nums">
               {card.value}
             </p>
             <p className="text-muted mt-1 text-xs">{card.sub}</p>

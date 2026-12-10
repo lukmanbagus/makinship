@@ -80,7 +80,7 @@ export default function CategorySlider({
               onClick={() => slide('prev')}
               disabled={!canScrollLeft}
               aria-label={t('Kategori sebelumnya')}
-              className="border-line text-ink hover:bg-page inline-flex h-8 w-8 items-center justify-center rounded-lg border bg-card transition disabled:cursor-not-allowed disabled:opacity-40"
+              className="border-line text-ink hover:bg-page inline-flex min-h-10 min-w-10 items-center justify-center rounded-lg border bg-card transition disabled:cursor-not-allowed disabled:opacity-40"
             >
               <ChevronLeftIcon className="h-4 w-4" />
             </button>
@@ -89,7 +89,7 @@ export default function CategorySlider({
               onClick={() => slide('next')}
               disabled={!canScrollRight}
               aria-label={t('Kategori berikutnya')}
-              className="border-line text-ink hover:bg-page inline-flex h-8 w-8 items-center justify-center rounded-lg border bg-card transition disabled:cursor-not-allowed disabled:opacity-40"
+              className="border-line text-ink hover:bg-page inline-flex min-h-10 min-w-10 items-center justify-center rounded-lg border bg-card transition disabled:cursor-not-allowed disabled:opacity-40"
             >
               <ChevronRightIcon className="h-4 w-4" />
             </button>

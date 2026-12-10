@@ -7,6 +7,7 @@ import InfiniteScrollTrigger from '../components/InfiniteScrollTrigger'
 import LayoutToggle from '../components/LayoutToggle'
 import ProductGrid from '../components/ProductGrid'
 import { ProductGridSkeleton } from '../components/Skeleton'
+import { HeartIcon } from '../components/icons'
 import DonationPage from './Donation'
 import { api, ApiError } from '../lib/api'
 import { useLanguage } from '../lib/language'
@@ -140,39 +141,35 @@ export default function Home() {
   return (
     <div>
       <Hero
-        title={settings.heroTitle || t('Karya digital & pilihan terbaik untuk Anda')}
+        eyebrow={settings.siteName}
+        title={
+          settings.heroTitle || t('Karya digital & pilihan terbaik untuk Anda')
+        }
         description={
           settings.heroDescription ||
           t('Temukan produk digital eksklusif dan rekomendasi kurasi pilihan kami.')
         }
+        action={
+          settings.modules.donation ? (
+            <Link
+              to="/donasi"
+              className="bg-primary inline-flex min-h-11 items-center gap-2 rounded-xl px-5 text-sm font-extrabold text-on-primary shadow-sm transition hover:opacity-90 active:opacity-80"
+            >
+              <HeartIcon className="h-4 w-4 shrink-0" />
+              <span>{t('Dukung Sekarang')}</span>
+            </Link>
+          ) : undefined
+        }
       />
-
-      {settings.modules.donation && (
-        <div className="border-line mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border bg-card px-5 py-4 shadow-xs">
-          <div>
-            <p className="text-sm font-extrabold">
-              {t('Suka dengan karya atau rekomendasi di {name}?', {
-                name: settings.siteName,
-              })}
-            </p>
-            <p className="text-muted mt-0.5 text-xs">
-              {t('Kirim dukungan atau traktir kopi langsung via QRIS tanpa perlu daftar akun.')}
-            </p>
-          </div>
-          <Link
-            to="/donasi"
-            className="bg-primary inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full px-4 text-xs font-extrabold text-on-primary hover:opacity-90"
-          >
-            <span aria-hidden="true">♥</span>
-            <span>{t('Dukung Sekarang')}</span>
-          </Link>
-        </div>
-      )}
 
       {parents.length > 0 && <CategorySlider categories={parents} />}
 
       {bothCatalogModules && (
-        <div className="mt-8 flex flex-wrap items-center gap-2">
+        <div
+          role="group"
+          aria-label={t('Filter tipe produk')}
+          className="mt-8 flex flex-wrap items-center gap-2"
+        >
           {(
             [
               { value: 'all', label: t('Semua') },
@@ -183,11 +180,12 @@ export default function Home() {
             <button
               key={item.value}
               type="button"
+              aria-pressed={typeFilter === item.value}
               onClick={() => setTypeFilter(item.value)}
-              className={`min-h-10 rounded-full px-4 text-xs font-bold transition ${
+              className={`min-h-11 rounded-full px-4 text-sm font-bold transition ${
                 typeFilter === item.value
-                  ? 'bg-primary text-on-primary'
-                  : 'border-line border bg-card text-muted hover:text-ink'
+                  ? 'bg-primary text-on-primary shadow-xs'
+                  : 'border-line border bg-card text-muted hover:border-primary/40 hover:text-ink'
               }`}
             >
               {item.label}
@@ -200,7 +198,7 @@ export default function Home() {
         <section className="mt-8" aria-labelledby="top-heading">
           <div className="flex items-end justify-between gap-3">
             <div>
-              <h2 id="top-heading" className="text-lg font-bold">
+              <h2 id="top-heading" className="text-lg font-extrabold tracking-tight">
                 {t('Pilihan Teratas')}
               </h2>
               <p className="text-muted mt-0.5 text-sm">
@@ -219,8 +217,13 @@ export default function Home() {
         <section className="mt-10" aria-labelledby="other-products-heading">
           <div className="flex items-end justify-between gap-3">
             <div>
-              <h2 id="other-products-heading" className="text-lg font-bold">
-                {filteredTop.length > 0 ? t('Produk Lainnya') : t('Katalog Produk')}
+              <h2
+                id="other-products-heading"
+                className="text-lg font-extrabold tracking-tight"
+              >
+                {filteredTop.length > 0
+                  ? t('Produk Lainnya')
+                  : t('Katalog Produk')}
               </h2>
               <p className="text-muted mt-0.5 text-sm">
                 {t('Jelajahi koleksi produk pilihan lainnya.')}
@@ -228,7 +231,7 @@ export default function Home() {
             </div>
             <div className="flex items-center gap-3">
               {!loadingOther && totalOther > 0 && (
-                <span className="text-muted shrink-0 text-xs font-medium">
+                <span className="text-muted shrink-0 text-xs font-semibold tabular-nums">
                   {t('{count} produk', { count: totalOther })}
                 </span>
               )}
@@ -240,7 +243,7 @@ export default function Home() {
 
           <div className="mt-4">
             {otherError ? (
-              <div className="border-line rounded-xl border bg-card px-5 py-10 text-center">
+              <div className="border-line rounded-2xl border bg-card px-5 py-10 text-center">
                 <p className="font-semibold">{otherError}</p>
               </div>
             ) : loadingOther ? (

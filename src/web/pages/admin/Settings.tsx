@@ -5,6 +5,11 @@ import { useLanguage } from '../../lib/language'
 import { useCurrency } from '../../lib/currency'
 import { imageUrl } from '../../lib/format'
 import {
+  AlertTriangleIcon,
+  CheckIcon,
+  CloseIcon,
+} from '../../components/icons'
+import {
   decodeQrisFromImageFile,
   renderQrisDataUrl,
 } from '../../lib/qrisBrowser'
@@ -398,19 +403,25 @@ export default function Settings() {
         {t('Atur modul aktif, pembayaran QRIS DANA, pengiriman email, dan profil kreator Anda.')}
       </p>
 
-      <div className="mt-4 flex gap-1.5 overflow-x-auto pb-1">
+      <div
+        role="tablist"
+        aria-label={t('Kategori pengaturan')}
+        className="mt-4 flex gap-1.5 overflow-x-auto pb-1"
+      >
         {tabs.map((item) => (
           <button
             key={item.id}
             type="button"
+            role="tab"
+            aria-selected={tab === item.id}
             onClick={() => {
               setTab(item.id)
               setFeedback(null)
             }}
-            className={`min-h-10 shrink-0 rounded-lg px-3.5 text-xs font-bold transition ${
+            className={`min-h-11 shrink-0 rounded-lg px-3.5 text-xs font-bold transition ${
               tab === item.id
-                ? 'bg-primary text-on-primary'
-                : 'border-line border bg-card text-muted hover:text-ink'
+                ? 'bg-primary text-on-primary shadow-xs'
+                : 'border-line border bg-card text-muted hover:border-primary/40 hover:text-ink'
             }`}
           >
             {item.label}
@@ -703,10 +714,13 @@ export default function Settings() {
                 </p>
               </div>
               {qrisConfigured && (
-                <span className="rounded-full bg-green-50 px-3 py-1 text-xs font-bold text-green-700">
-                  ✓ {qrisMerchantName}
-                  {qrisMerchantCity ? ` (${qrisMerchantCity})` : ''}
-                  {qrisAcquirer ? ` · ${qrisAcquirer}` : ''}
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-green-50 px-3 py-1 text-xs font-bold text-green-700">
+                  <CheckIcon className="h-3.5 w-3.5" />
+                  <span>
+                    {qrisMerchantName}
+                    {qrisMerchantCity ? ` (${qrisMerchantCity})` : ''}
+                    {qrisAcquirer ? ` · ${qrisAcquirer}` : ''}
+                  </span>
                 </span>
               )}
             </div>
@@ -834,6 +848,15 @@ export default function Settings() {
               </span>
             </label>
 
+            {includeOrderRef && (
+              <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-900">
+                <AlertTriangleIcon className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
+                <span>
+                  {t('Opsi Tag 62 sedang aktif. Jika pembayaran QRIS DANA tertolak saat klik Bayar, matikan centang ini lalu simpan.')}
+                </span>
+              </div>
+            )}
+
             {/* Tes Scan QRIS */}
             {qrisConfigured && (
               <div className="border-line bg-page rounded-xl border p-4">
@@ -958,8 +981,11 @@ export default function Settings() {
                         }
                       >
                         {log.matchedType
-                          ? `Cocok: ${log.matchedType} #${log.matchedId}`
-                          : 'Tidak cocok'}
+                          ? t('Cocok: {type} #{id}', {
+                              type: log.matchedType,
+                              id: log.matchedId ?? '',
+                            })
+                          : t('Tidak cocok')}
                       </span>
                     </div>
                     <p className="text-muted mt-0.5 truncate">{log.rawBody}</p>
@@ -1019,7 +1045,7 @@ export default function Settings() {
                 className="border-line mt-1 min-h-11 w-full rounded-lg border bg-card px-3 text-sm"
               >
                 <option value="none">{t('Nonaktif')}</option>
-                <option value="resend">Resend (Rekomendasi)</option>
+                <option value="resend">{t('Resend (Rekomendasi)')}</option>
                 <option value="brevo">Brevo (Sendinblue)</option>
                 <option value="mailgun">Mailgun</option>
                 <option value="webhook">Custom HTTP Webhook</option>
@@ -1361,7 +1387,7 @@ export default function Settings() {
                   id="uName"
                   value={donationUnitName}
                   onChange={(e) => setDonationUnitName(e.target.value)}
-                  placeholder="Kopi"
+                  placeholder={t('Kopi')}
                   className="border-line mt-1 min-h-10 w-full rounded-lg border bg-card px-3 text-sm"
                 />
               </div>
@@ -1486,12 +1512,13 @@ export default function Settings() {
                   />
                   <button
                     type="button"
+                    aria-label={t('Hapus tautan')}
                     onClick={() =>
                       setSocialLinks((prev) => prev.filter((_, i) => i !== idx))
                     }
-                    className="border-line min-h-10 rounded-lg border px-2.5 text-xs text-red-600"
+                    className="border-line inline-flex min-h-10 min-w-10 items-center justify-center rounded-lg border text-red-600 transition hover:bg-red-50"
                   >
-                    ×
+                    <CloseIcon className="h-4 w-4" />
                   </button>
                 </div>
               ))}

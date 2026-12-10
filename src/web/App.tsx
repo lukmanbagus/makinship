@@ -92,6 +92,7 @@ export default function App() {
 
   useEffect(() => {
     setApiLanguage(language)
+    document.documentElement.lang = language
   }, [language])
 
   useEffect(() => {

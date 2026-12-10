@@ -2,13 +2,15 @@ import { useCallback, useEffect, useState } from 'react'
 import { api, ApiError } from '../../lib/api'
 import { useCurrency } from '../../lib/currency'
 import { useLanguage } from '../../lib/language'
+import ProofModal from '../../components/ProofModal'
+import { DownloadIcon } from '../../components/icons'
 import type { Order } from '../../../shared/types'
 
 const LIMIT = 20
 
-function formatDate(unix: number | null): string {
+function formatDate(unix: number | null, lang: 'en' | 'id'): string {
   if (!unix) return '—'
-  return new Date(unix * 1000).toLocaleString('id-ID', {
+  return new Date(unix * 1000).toLocaleString(lang === 'en' ? 'en-US' : 'id-ID', {
     day: '2-digit',
     month: 'short',
     year: 'numeric',
@@ -18,7 +20,7 @@ function formatDate(unix: number | null): string {
 }
 
 export default function AdminOrders() {
-  const { t } = useLanguage()
+  const { t, language } = useLanguage()
   const { formatPrice } = useCurrency()
   const [orders, setOrders] = useState<Order[]>([])
   const [total, setTotal] = useState(0)
@@ -177,9 +179,10 @@ export default function AdminOrders() {
         </div>
         <a
           href="/api/admin/orders/export"
-          className="border-line flex min-h-10 items-center rounded-lg border bg-card px-4 text-sm font-semibold hover:bg-page"
+          className="border-line inline-flex min-h-11 items-center gap-2 rounded-lg border bg-card px-4 text-sm font-semibold transition hover:bg-page"
         >
-          {t('Ekspor CSV')}
+          <DownloadIcon className="h-4 w-4" />
+          <span>{t('Ekspor CSV')}</span>
         </a>
       </div>
 
@@ -277,19 +280,23 @@ export default function AdminOrders() {
                     {order.buyerNote ? ` · ${order.buyerNote}` : ''}
                   </p>
                   <p className="text-muted mt-1 text-[11px]">
-                    {t('Dibuat')}: {formatDate(order.createdAt)}
-                    {order.paidAt ? ` · ${t('Lunas')}: ${formatDate(order.paidAt)}` : ''}
+                    {t('Dibuat')}: {formatDate(order.createdAt, language)}
+                    {order.paidAt
+                      ? ` · ${t('Lunas')}: ${formatDate(order.paidAt, language)}`
+                      : ''}
                   </p>
                 </div>
 
                 <div className="text-right">
-                  <p className="text-primary-text text-lg font-extrabold">
+                  <p className="text-primary-text text-lg font-extrabold tabular-nums">
                     {formatPrice(order.payableAmount)}
                   </p>
                   {order.uniqueCode > 0 && (
                     <p className="text-muted text-[11px]">
-                      {t('Harga')} {formatPrice(order.baseAmount)} (kode{' '}
-                      {order.uniqueCode})
+                      {t('Harga {price} (kode {code})', {
+                        price: formatPrice(order.baseAmount),
+                        code: order.uniqueCode,
+                      })}
                     </p>
                   )}
                   {order.status === 'paid' && order.digitalFileName && (
@@ -314,7 +321,7 @@ export default function AdminOrders() {
                       type="button"
                       disabled={busyId === order.id}
                       onClick={() => handleConfirm(order)}
-                      className="bg-primary min-h-9 rounded-lg px-3.5 text-xs font-bold text-on-primary hover:opacity-90 disabled:opacity-50"
+                      className="bg-primary min-h-10 rounded-lg px-3.5 text-xs font-bold text-on-primary transition hover:opacity-90 disabled:opacity-50"
                     >
                       {t('Konfirmasi Lunas & Kirim Email')}
                     </button>
@@ -391,29 +398,7 @@ export default function AdminOrders() {
         </div>
       )}
 
-      {proofUrl && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
-          onClick={() => setProofUrl(null)}
-        >
-          <div
-            className="max-h-[90vh] max-w-lg overflow-auto rounded-2xl bg-card p-4"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="mb-3 flex items-center justify-between">
-              <p className="text-sm font-bold">{t('Bukti Pembayaran')}</p>
-              <button
-                type="button"
-                onClick={() => setProofUrl(null)}
-                className="border-line rounded-lg border px-2.5 py-1 text-xs font-semibold"
-              >
-                {t('Tutup')}
-              </button>
-            </div>
-            <img src={proofUrl} alt="Bukti pembayaran" className="w-full rounded-xl" />
-          </div>
-        </div>
-      )}
+      <ProofModal url={proofUrl} onClose={() => setProofUrl(null)} />
     </section>
   )
 }

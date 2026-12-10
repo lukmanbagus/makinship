@@ -7,6 +7,7 @@ import { useCurrency } from '../lib/currency'
 import { useLanguage } from '../lib/language'
 import { useSite } from '../components/PublicLayout'
 import SafeMarkdown from '../components/SafeMarkdown'
+import { MailIcon, QrCodeIcon, ShieldCheckIcon } from '../components/icons'
 import type { PublicDigitalProduct } from '../../shared/types'
 
 function formatBytes(bytes: number | null): string {
@@ -32,6 +33,7 @@ export default function ProductDetail() {
   const [buyerNote, setBuyerNote] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [formError, setFormError] = useState<string | null>(null)
+  const [invalidField, setInvalidField] = useState<'name' | 'email' | null>(null)
 
   useEffect(() => {
     if (!slug) return
@@ -64,12 +66,15 @@ export default function ProductDetail() {
     event.preventDefault()
     if (!product) return
     setFormError(null)
+    setInvalidField(null)
 
     if (buyerName.trim().length < 2) {
+      setInvalidField('name')
       setFormError(t('Nama lengkap minimal 2 karakter.'))
       return
     }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(buyerEmail.trim())) {
+      setInvalidField('email')
       setFormError(t('Masukkan alamat email yang valid untuk pengiriman file.'))
       return
     }
@@ -126,14 +131,22 @@ export default function ProductDetail() {
   const image = imageUrl(product.imageKey)
   const hasDiscount =
     product.comparePrice !== null && product.comparePrice > product.price
+  const discountPct = hasDiscount
+    ? Math.round(
+        ((product.comparePrice! - product.price) / product.comparePrice!) * 100,
+      )
+    : 0
 
   return (
     <div className="mx-auto mt-6 max-w-5xl">
-      <nav aria-label="Breadcrumb" className="text-muted mb-4 flex items-center gap-2 text-xs">
+      <nav
+        aria-label="Breadcrumb"
+        className="text-muted mb-4 flex items-center gap-2 text-xs"
+      >
         <Link to="/" className="hover:text-primary-text">
           {t('Beranda')}
         </Link>
-        <span>/</span>
+        <span aria-hidden="true">/</span>
         {product.categorySlug && product.categoryName && (
           <>
             <Link
@@ -142,15 +155,15 @@ export default function ProductDetail() {
             >
               {product.categoryName}
             </Link>
-            <span>/</span>
+            <span aria-hidden="true">/</span>
           </>
         )}
-        <span className="truncate font-medium text-ink">{product.title}</span>
+        <span className="truncate font-semibold text-ink">{product.title}</span>
       </nav>
 
       <div className="grid gap-6 lg:grid-cols-12">
         <div className="space-y-5 lg:col-span-7">
-          <div className="border-line overflow-hidden rounded-2xl border bg-card">
+          <div className="border-line overflow-hidden rounded-2xl border bg-card shadow-xs">
             <div className="bg-page relative aspect-[4/3] w-full overflow-hidden">
               {image ? (
                 <img
@@ -163,22 +176,27 @@ export default function ProductDetail() {
                   {t('Produk Digital')}
                 </div>
               )}
-              <span className="bg-ink/85 absolute top-3 left-3 rounded-lg px-2.5 py-1 text-xs font-bold text-white uppercase">
+              <span className="bg-ink/85 absolute top-3 left-3 rounded-lg px-2.5 py-1 text-xs font-bold text-white uppercase backdrop-blur-xs">
                 {t('Produk Digital')}
               </span>
+              {hasDiscount && discountPct > 0 && (
+                <span className="absolute top-3 right-3 rounded-lg bg-green-600 px-2.5 py-1 text-xs font-extrabold text-white shadow-xs">
+                  -{discountPct}%
+                </span>
+              )}
             </div>
 
             <div className="p-5 sm:p-6">
-              <h1 className="text-xl leading-snug font-extrabold sm:text-2xl">
+              <h1 className="text-xl leading-snug font-extrabold tracking-tight text-balance sm:text-2xl">
                 {product.title}
               </h1>
 
               <div className="mt-3 flex flex-wrap items-baseline gap-2.5">
-                <span className="text-primary-text text-2xl font-extrabold sm:text-3xl">
+                <span className="text-primary-text text-2xl font-extrabold tabular-nums sm:text-3xl">
                   {formatPrice(product.price)}
                 </span>
                 {hasDiscount && (
-                  <span className="text-muted text-sm line-through">
+                  <span className="text-muted text-sm line-through tabular-nums">
                     {formatPrice(product.comparePrice!)}
                   </span>
                 )}
@@ -203,7 +221,9 @@ export default function ProductDetail() {
                 {product.salesCount > 0 && (
                   <span>
                     <strong className="text-ink">{t('Terjual')}:</strong>{' '}
-                    <span className="text-muted">{product.salesCount}</span>
+                    <span className="text-muted tabular-nums">
+                      {product.salesCount}
+                    </span>
                   </span>
                 )}
               </div>
@@ -223,7 +243,7 @@ export default function ProductDetail() {
         <div className="lg:col-span-5">
           <form
             onSubmit={handleCheckout}
-            className="border-line sticky top-24 rounded-2xl border bg-card p-5 shadow-sm sm:p-6"
+            className="border-line sticky top-28 rounded-2xl border bg-card p-5 shadow-sm sm:p-6"
             noValidate
           >
             <h2 className="text-lg font-extrabold">{t('Beli Langsung')}</h2>
@@ -240,7 +260,7 @@ export default function ProductDetail() {
             {formError && (
               <div
                 role="alert"
-                className="mt-4 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700"
+                className="mt-4 rounded-xl border border-red-200 bg-red-50 px-3 py-2.5 text-xs font-medium text-red-700"
               >
                 {formError}
               </div>
@@ -257,11 +277,19 @@ export default function ProductDetail() {
                 <input
                   id="buyerName"
                   value={buyerName}
-                  onChange={(e) => setBuyerName(e.target.value)}
+                  onChange={(e) => {
+                    setBuyerName(e.target.value)
+                    if (invalidField === 'name') setInvalidField(null)
+                  }}
+                  aria-invalid={invalidField === 'name'}
                   autoComplete="name"
                   required
                   placeholder={t('Nama Anda')}
-                  className="border-line focus:border-primary mt-1 min-h-11 w-full rounded-xl border px-3 text-sm outline-none"
+                  className={`focus:ring-primary/20 mt-1 min-h-11 w-full rounded-xl border px-3 text-sm outline-none transition focus:ring-2 ${
+                    invalidField === 'name'
+                      ? 'border-red-400 bg-red-50/40'
+                      : 'border-line focus:border-primary'
+                  }`}
                 />
               </div>
 
@@ -276,13 +304,21 @@ export default function ProductDetail() {
                   id="buyerEmail"
                   type="email"
                   value={buyerEmail}
-                  onChange={(e) => setBuyerEmail(e.target.value)}
+                  onChange={(e) => {
+                    setBuyerEmail(e.target.value)
+                    if (invalidField === 'email') setInvalidField(null)
+                  }}
+                  aria-invalid={invalidField === 'email'}
                   autoComplete="email"
                   required
                   placeholder="nama@email.com"
-                  className="border-line focus:border-primary mt-1 min-h-11 w-full rounded-xl border px-3 text-sm outline-none"
+                  className={`focus:ring-primary/20 mt-1 min-h-11 w-full rounded-xl border px-3 text-sm outline-none transition focus:ring-2 ${
+                    invalidField === 'email'
+                      ? 'border-red-400 bg-red-50/40'
+                      : 'border-line focus:border-primary'
+                  }`}
                 />
-                <p className="text-muted mt-1 text-[11px]">
+                <p className="text-muted mt-1 text-xs">
                   {t('Tautan unduhan produk digital akan dikirim ke email ini.')}
                 </p>
               </div>
@@ -293,14 +329,16 @@ export default function ProductDetail() {
                   className="block text-sm font-semibold"
                 >
                   {t('WhatsApp / Catatan')}{' '}
-                  <span className="text-muted font-normal">({t('opsional')})</span>
+                  <span className="text-muted font-normal">
+                    ({t('opsional')})
+                  </span>
                 </label>
                 <input
                   id="buyerNote"
                   value={buyerNote}
                   onChange={(e) => setBuyerNote(e.target.value)}
                   placeholder={t('Nomor WA atau catatan tambahan')}
-                  className="border-line focus:border-primary mt-1 min-h-11 w-full rounded-xl border px-3 text-sm outline-none"
+                  className="border-line focus:border-primary focus:ring-primary/20 mt-1 min-h-11 w-full rounded-xl border px-3 text-sm outline-none transition focus:ring-2"
                 />
               </div>
             </div>
@@ -308,18 +346,22 @@ export default function ProductDetail() {
             <div className="border-line bg-page mt-5 rounded-xl border p-3.5 text-sm">
               <div className="flex items-center justify-between">
                 <span className="text-muted">{t('Harga produk')}</span>
-                <span className="font-bold">{formatPrice(product.price)}</span>
+                <span className="font-bold tabular-nums">
+                  {formatPrice(product.price)}
+                </span>
               </div>
               <div className="mt-1 flex items-center justify-between text-xs">
                 <span className="text-muted">{t('Metode pembayaran')}</span>
-                <span className="font-semibold">QRIS (DANA / Semua Bank)</span>
+                <span className="font-semibold">
+                  {t('QRIS (DANA / Semua Bank)')}
+                </span>
               </div>
             </div>
 
             <button
               type="submit"
               disabled={submitting || !settings.qrisConfigured}
-              className="bg-primary mt-4 min-h-12 w-full rounded-xl px-4 text-sm font-extrabold text-on-primary transition hover:opacity-90 disabled:opacity-50"
+              className="bg-primary mt-4 min-h-12 w-full rounded-xl px-4 text-sm font-extrabold text-on-primary shadow-xs transition hover:opacity-90 active:opacity-80 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {submitting
                 ? t('Menyiapkan QRIS…')
@@ -327,6 +369,21 @@ export default function ProductDetail() {
                     price: formatPrice(product.price),
                   })}
             </button>
+
+            <ul className="text-muted border-line mt-4 space-y-2 border-t pt-4 text-xs">
+              <li className="flex items-center gap-2">
+                <QrCodeIcon className="text-primary-text h-4 w-4 shrink-0" />
+                <span>{t('Scan QRIS dari DANA, GoPay, OVO, atau Mobile Banking')}</span>
+              </li>
+              <li className="flex items-center gap-2">
+                <MailIcon className="text-primary-text h-4 w-4 shrink-0" />
+                <span>{t('Akses produk langsung dikirim ke email Anda')}</span>
+              </li>
+              <li className="flex items-center gap-2">
+                <ShieldCheckIcon className="text-primary-text h-4 w-4 shrink-0" />
+                <span>{t('Checkout instan tanpa perlu membuat akun')}</span>
+              </li>
+            </ul>
           </form>
         </div>
       </div>

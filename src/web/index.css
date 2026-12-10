@@ -11,12 +11,13 @@
   --color-card: #ffffff;
   --color-line: #efe7e2;
   --color-ink: #1f1f1f;
-  --color-muted: #6b6b6b;
+  --color-muted: #5e5a57;
   --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
 }
 
 html {
   -webkit-text-size-adjust: 100%;
+  scroll-padding-top: 7.5rem;
 }
 
 body {
@@ -31,6 +32,13 @@ body {
   outline-offset: 2px;
 }
 
+button:not(:disabled),
+a[href],
+select:not(:disabled),
+summary {
+  cursor: pointer;
+}
+
 .no-scrollbar {
   scrollbar-width: none;
   -ms-overflow-style: none;
@@ -38,4 +46,15 @@ body {
 
 .no-scrollbar::-webkit-scrollbar {
   display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

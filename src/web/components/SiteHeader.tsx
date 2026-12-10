@@ -1,9 +1,16 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
-import { Link, NavLink, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
+import {
+  Link,
+  NavLink,
+  useLocation,
+  useNavigate,
+  useSearchParams,
+} from 'react-router-dom'
 import type { Category, ModuleConfig } from '../../shared/types'
 import { useLanguage } from '../lib/language'
 import CategoryChips from './CategoryChips'
+import { HeartIcon } from './icons'
 
 export default function SiteHeader({
   siteName,
@@ -18,7 +25,12 @@ export default function SiteHeader({
   const location = useLocation()
   const { t } = useLanguage()
   const [params] = useSearchParams()
-  const [query, setQuery] = useState(params.get('q') ?? '')
+  const urlQuery = params.get('q') ?? ''
+  const [query, setQuery] = useState(urlQuery)
+
+  useEffect(() => {
+    setQuery(urlQuery)
+  }, [urlQuery])
 
   const hasCatalog = modules.affiliate || modules.commerce
   const isDonationRoute =
@@ -33,11 +45,11 @@ export default function SiteHeader({
   }
 
   return (
-    <header className="border-line sticky top-0 z-20 border-b bg-card/95 backdrop-blur">
+    <header className="border-line sticky top-0 z-20 border-b bg-card/95 backdrop-blur-md">
       <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center gap-x-4 gap-y-2.5 px-4 py-3 sm:py-3.5">
         <Link
           to="/"
-          className="shrink-0 text-xl font-extrabold tracking-tight"
+          className="shrink-0 text-xl font-extrabold tracking-tight transition hover:opacity-85"
           aria-label={t('{siteName} — beranda', { siteName })}
         >
           {siteName}
@@ -59,12 +71,12 @@ export default function SiteHeader({
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               placeholder={t('Cari produk pilihan…')}
-              className="border-primary focus:ring-primary/20 min-h-11 w-full min-w-0 rounded-l-full border-2 border-r-0 bg-card pr-3 pl-4 text-sm outline-none focus:ring-2"
+              className="border-line focus:border-primary focus:ring-primary/20 min-h-11 w-full min-w-0 rounded-l-full border-2 border-r-0 bg-page/60 pr-3 pl-4 text-sm outline-none transition focus:bg-card focus:ring-2"
             />
             <button
               type="submit"
               aria-label={t('Cari')}
-              className="bg-primary flex min-h-11 min-w-11 items-center justify-center rounded-r-full px-4 text-on-primary"
+              className="bg-primary flex min-h-11 min-w-11 items-center justify-center rounded-r-full px-4 text-on-primary transition hover:opacity-90 active:opacity-80"
             >
               <svg
                 viewBox="0 0 24 24"
@@ -83,17 +95,17 @@ export default function SiteHeader({
 
         <nav
           aria-label={t('Navigasi utama')}
-          className={`flex items-center gap-2 ${hasCatalog ? '' : 'ml-auto'}`}
+          className={`flex items-center gap-2 ${hasCatalog ? 'ml-auto sm:ml-0' : 'ml-auto'}`}
         >
           {hasCatalog && modules.homepageMode !== 'donation' && (
             <NavLink
               to="/"
               end
               className={({ isActive }) =>
-                `hidden min-h-10 items-center rounded-full px-3.5 text-sm font-semibold sm:inline-flex ${
+                `hidden min-h-11 items-center rounded-full px-3.5 text-sm font-semibold transition sm:inline-flex ${
                   isActive
                     ? 'bg-primary-soft text-primary-ink'
-                    : 'text-muted hover:bg-page'
+                    : 'text-muted hover:bg-page hover:text-ink'
                 }`
               }
             >
@@ -104,14 +116,14 @@ export default function SiteHeader({
             <NavLink
               to={modules.homepageMode === 'donation' ? '/' : '/donasi'}
               className={({ isActive }) =>
-                `inline-flex min-h-10 items-center gap-1.5 rounded-full px-4 text-sm font-bold transition ${
+                `inline-flex min-h-11 items-center gap-1.5 rounded-full px-4 text-sm font-bold transition ${
                   isActive
-                    ? 'bg-primary text-on-primary'
+                    ? 'bg-primary text-on-primary shadow-xs'
                     : 'bg-primary-soft text-primary-ink hover:opacity-90'
                 }`
               }
             >
-              <span aria-hidden="true">♥</span>
+              <HeartIcon className="h-4 w-4 shrink-0" />
               <span>{t('Dukung')}</span>
             </NavLink>
           )}

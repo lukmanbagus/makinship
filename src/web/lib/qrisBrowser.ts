@@ -58,6 +58,8 @@ export async function downloadQrisCardPng(params: {
   amountText: string
   referenceCode: string
   siteName?: string
+  headerLabel?: string
+  totalLabel?: string
 }): Promise<void> {
   const qrUrl = await renderQrisDataUrl(params.payload, 360)
   const qrImg = await new Promise<HTMLImageElement>((resolve, reject) => {
@@ -92,7 +94,7 @@ export async function downloadQrisCardPng(params: {
   ctx.textAlign = 'center'
   ctx.fillStyle = '#da4c29'
   ctx.font = 'bold 14px system-ui, -apple-system, sans-serif'
-  ctx.fillText('QRIS PEMBAYARAN DINAMIS', width / 2, 36)
+  ctx.fillText(params.headerLabel || 'DYNAMIC QRIS PAYMENT', width / 2, 36)
 
   ctx.fillStyle = '#1f1f1f'
   ctx.font = 'bold 22px system-ui, -apple-system, sans-serif'
@@ -104,7 +106,7 @@ export async function downloadQrisCardPng(params: {
   // Nominal & referensi
   ctx.fillStyle = '#6b6b6b'
   ctx.font = '600 13px system-ui, -apple-system, sans-serif'
-  ctx.fillText('TOTAL BAYAR', width / 2, 488)
+  ctx.fillText(params.totalLabel || 'TOTAL PAYABLE', width / 2, 488)
 
   ctx.fillStyle = '#1f1f1f'
   ctx.font = '800 30px system-ui, -apple-system, sans-serif'

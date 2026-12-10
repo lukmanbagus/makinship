@@ -3,11 +3,12 @@ import type { FormEvent } from 'react'
 import { api, ApiError } from '../../lib/api'
 import { useCurrency } from '../../lib/currency'
 import { useLanguage } from '../../lib/language'
+import ProofModal from '../../components/ProofModal'
 import type { Donation, DonationMilestone } from '../../../shared/types'
 
-function formatDate(unix: number | null): string {
+function formatDate(unix: number | null, lang: 'en' | 'id'): string {
   if (!unix) return '—'
-  return new Date(unix * 1000).toLocaleString('id-ID', {
+  return new Date(unix * 1000).toLocaleString(lang === 'en' ? 'en-US' : 'id-ID', {
     day: '2-digit',
     month: 'short',
     year: 'numeric',
@@ -17,7 +18,7 @@ function formatDate(unix: number | null): string {
 }
 
 export default function AdminDonations() {
-  const { t } = useLanguage()
+  const { t, language } = useLanguage()
   const { formatPrice } = useCurrency()
 
   const [tab, setTab] = useState<'list' | 'milestones'>('list')
@@ -232,7 +233,15 @@ export default function AdminDonations() {
                                   : 'bg-page text-muted'
                           }`}
                         >
-                          {d.status}
+                          {d.status === 'paid'
+                            ? t('Lunas')
+                            : d.status === 'awaiting_verification'
+                              ? t('Menunggu verifikasi')
+                              : d.status === 'pending'
+                                ? t('Menunggu bayar')
+                                : d.status === 'expired'
+                                  ? t('Kedaluwarsa')
+                                  : t('Dibatalkan')}
                         </span>
                         {!d.isPublic && (
                           <span className="bg-page text-muted rounded-full px-2 py-0.5 text-[11px] font-semibold">
@@ -252,17 +261,19 @@ export default function AdminDonations() {
                         <p className="mt-1 text-sm text-ink">“{d.message}”</p>
                       )}
                       <p className="text-muted mt-1 text-[11px]">
-                        {formatDate(d.createdAt)}
+                        {formatDate(d.createdAt, language)}
                       </p>
                     </div>
                     <div className="text-right">
-                      <p className="text-primary-text text-lg font-extrabold">
+                      <p className="text-primary-text text-lg font-extrabold tabular-nums">
                         {formatPrice(d.payableAmount)}
                       </p>
                       {d.uniqueCode > 0 && (
                         <p className="text-muted text-[11px]">
-                          {t('Donasi')} {formatPrice(d.baseAmount)} (kode{' '}
-                          {d.uniqueCode})
+                          {t('Donasi {amount} (kode {code})', {
+                            amount: formatPrice(d.baseAmount),
+                            code: d.uniqueCode,
+                          })}
                         </p>
                       )}
                     </div>
@@ -342,6 +353,37 @@ export default function AdminDonations() {
               ))
             )}
           </div>
+
+          {Math.ceil(total / 20) > 1 && (
+            <div className="mt-4 flex items-center justify-between text-sm">
+              <button
+                type="button"
+                onClick={() => setPage((v) => Math.max(1, v - 1))}
+                disabled={page <= 1}
+                className="border-line min-h-10 rounded-lg border bg-card px-3 font-semibold disabled:opacity-40"
+              >
+                {t('Sebelumnya')}
+              </button>
+              <span className="text-muted">
+                {t('Halaman {page} dari {total}', {
+                  page,
+                  total: Math.max(1, Math.ceil(total / 20)),
+                })}
+              </span>
+              <button
+                type="button"
+                onClick={() =>
+                  setPage((v) =>
+                    Math.min(Math.max(1, Math.ceil(total / 20)), v + 1),
+                  )
+                }
+                disabled={page >= Math.max(1, Math.ceil(total / 20))}
+                className="border-line min-h-10 rounded-lg border bg-card px-3 font-semibold disabled:opacity-40"
+              >
+                {t('Berikutnya')}
+              </button>
+            </div>
+          )}
         </>
       )}
 
@@ -464,29 +506,7 @@ export default function AdminDonations() {
         </div>
       )}
 
-      {proofUrl && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
-          onClick={() => setProofUrl(null)}
-        >
-          <div
-            className="max-h-[90vh] max-w-lg overflow-auto rounded-2xl bg-card p-4"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="mb-3 flex items-center justify-between">
-              <p className="text-sm font-bold">{t('Bukti Pembayaran')}</p>
-              <button
-                type="button"
-                onClick={() => setProofUrl(null)}
-                className="border-line rounded-lg border px-2.5 py-1 text-xs font-semibold"
-              >
-                {t('Tutup')}
-              </button>
-            </div>
-            <img src={proofUrl} alt="Bukti pembayaran" className="w-full rounded-xl" />
-          </div>
-        </div>
-      )}
+      <ProofModal url={proofUrl} onClose={() => setProofUrl(null)} />
     </section>
   )
 }

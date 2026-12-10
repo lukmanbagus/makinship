@@ -2,6 +2,12 @@ import { useEffect, useState } from 'react'
 import { useLanguage } from '../lib/language'
 import { useCurrency } from '../lib/currency'
 import { downloadQrisCardPng, renderQrisDataUrl } from '../lib/qrisBrowser'
+import {
+  CheckIcon,
+  CopyIcon,
+  DownloadIcon,
+  UploadIcon,
+} from './icons'
 import type { PaymentStatus } from '../../shared/types'
 
 interface Props {
@@ -121,6 +127,8 @@ export default function QrisPaymentCard({
       amountText: formatPrice(payableAmount),
       referenceCode,
       siteName,
+      headerLabel: t('QRIS PEMBAYARAN DINAMIS'),
+      totalLabel: t('TOTAL BAYAR'),
     })
   }
 
@@ -131,20 +139,51 @@ export default function QrisPaymentCard({
           <p className="text-primary-text text-xs font-extrabold tracking-wide uppercase">
             QRIS {t('Dinamis')}
           </p>
-          <p className="text-base font-bold">{merchantName}</p>
+          <p className="text-base font-extrabold">{merchantName}</p>
         </div>
         {status === 'pending' && (
-          <span className="bg-primary-soft text-primary-ink rounded-full px-3 py-1 font-mono text-xs font-bold">
+          <span className="bg-primary-soft text-primary-ink inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-mono text-xs font-bold tabular-nums">
+            <span
+              aria-hidden="true"
+              className="bg-primary h-2 w-2 animate-pulse rounded-full"
+            />
             {t('Batas bayar')} {formatCountdown(secondsLeft)}
           </span>
         )}
         {status === 'awaiting_verification' && (
-          <span className="rounded-full bg-amber-50 px-3 py-1 text-xs font-bold text-amber-800">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-3 py-1 text-xs font-bold text-amber-800">
+            <span
+              aria-hidden="true"
+              className="h-2 w-2 animate-pulse rounded-full bg-amber-500"
+            />
             {t('Menunggu verifikasi')}
           </span>
         )}
       </div>
 
+      {/* Ringkasan nominal di bagian atas agar langsung terbaca */}
+      <div className="bg-primary-soft/50 border-primary/15 mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border px-4 py-3">
+        <div>
+          <p className="text-muted text-xs font-semibold">{t('Total Bayar')}</p>
+          <p className="text-primary-text text-2xl font-extrabold tracking-tight tabular-nums">
+            {formatPrice(payableAmount)}
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={copyAmount}
+          className="border-line inline-flex min-h-10 items-center gap-1.5 rounded-lg border bg-card px-3 text-xs font-bold text-ink shadow-2xs transition hover:bg-page"
+        >
+          {copied ? (
+            <CheckIcon className="h-3.5 w-3.5 text-green-600" />
+          ) : (
+            <CopyIcon className="h-3.5 w-3.5" />
+          )}
+          <span>{copied ? t('Tersalin') : t('Salin')}</span>
+        </button>
+      </div>
+
+      {/* Area QRIS */}
       <div className="bg-page border-line mt-4 flex flex-col items-center rounded-xl border p-4">
         {qrUrl ? (
           <img
@@ -152,66 +191,53 @@ export default function QrisPaymentCard({
             alt={`QRIS ${referenceCode}`}
             width={240}
             height={240}
-            className="h-60 w-60 rounded-lg bg-white p-2 shadow-xs"
+            className="h-60 w-60 rounded-xl bg-white p-2.5 shadow-xs"
           />
         ) : (
-          <div className="bg-line/40 h-60 w-60 animate-pulse rounded-lg" />
+          <div className="bg-line/40 h-60 w-60 animate-pulse rounded-xl" />
         )}
 
-        <p className="text-muted mt-3 text-xs font-medium">
+        <p className="text-muted mt-3 text-center text-xs leading-relaxed font-medium">
           {t('Pindai dengan DANA, GoPay, OVO, ShopeePay, atau Mobile Banking')}
         </p>
 
         <button
           type="button"
           onClick={handleDownloadQris}
-          className="border-line mt-3 min-h-10 rounded-lg border bg-card px-4 text-xs font-bold hover:bg-page"
+          className="border-line mt-3 inline-flex min-h-11 items-center gap-2 rounded-xl border bg-card px-4 text-xs font-bold text-ink transition hover:border-primary/40 hover:bg-page"
         >
-          {t('Simpan Gambar QRIS')}
+          <DownloadIcon className="h-4 w-4" />
+          <span>{t('Simpan Gambar QRIS')}</span>
         </button>
       </div>
 
+      {/* Rincian transaksi */}
       <div className="border-line mt-4 space-y-2 rounded-xl border p-4 text-sm">
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between gap-2">
           <span className="text-muted">{t('Nomor Referensi')}</span>
-          <span className="font-mono font-bold">{referenceCode}</span>
+          <span className="font-mono text-xs font-bold">{referenceCode}</span>
         </div>
         {uniqueCode > 0 && (
           <>
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-2">
               <span className="text-muted">{t('Subtotal')}</span>
-              <span>{formatPrice(baseAmount)}</span>
+              <span className="tabular-nums">{formatPrice(baseAmount)}</span>
             </div>
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-2">
               <span className="text-muted">{t('Kode unik')}</span>
-              <span>
+              <span className="tabular-nums">
                 {payableAmount >= baseAmount ? '+' : '-'}
                 {formatPrice(uniqueCode)}
               </span>
             </div>
           </>
         )}
-        <div className="border-line flex items-center justify-between border-t pt-2">
-          <span className="font-semibold">{t('Total Bayar')}</span>
-          <div className="flex items-center gap-2">
-            <span className="text-primary-text text-lg font-extrabold">
-              {formatPrice(payableAmount)}
-            </span>
-            <button
-              type="button"
-              onClick={copyAmount}
-              className="border-line rounded-md border px-2 py-1 text-xs font-semibold hover:bg-page"
-            >
-              {copied ? t('Tersalin') : t('Salin')}
-            </button>
-          </div>
-        </div>
       </div>
 
       {error && (
         <div
           role="alert"
-          className="mt-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700"
+          className="mt-4 rounded-xl border border-red-200 bg-red-50 px-3 py-2.5 text-xs font-medium text-red-700"
         >
           {error}
         </div>
@@ -229,20 +255,27 @@ export default function QrisPaymentCard({
           type="button"
           onClick={handleClaim}
           disabled={claiming}
-          className="bg-primary mt-4 min-h-11 w-full rounded-xl px-4 text-sm font-bold text-on-primary transition hover:opacity-90 disabled:opacity-60"
+          className="bg-primary mt-4 min-h-12 w-full rounded-xl px-4 text-sm font-extrabold text-on-primary shadow-xs transition hover:opacity-90 active:opacity-80 disabled:cursor-not-allowed disabled:opacity-60"
         >
           {claiming ? t('Mengirim…') : t('Saya Sudah Membayar')}
         </button>
       )}
 
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs">
-        <span className="text-muted">
+      <div className="border-line mt-4 flex flex-wrap items-center justify-between gap-3 border-t pt-3.5 text-xs">
+        <span className="text-muted flex-1 leading-relaxed">
           {hasProof
             ? t('Bukti transfer sudah diunggah.')
             : t('Opsional: unggah bukti transfer agar verifikasi lebih cepat.')}
         </span>
-        <label className="border-line cursor-pointer rounded-lg border px-3 py-1.5 font-semibold hover:bg-page">
-          {uploading ? t('Mengunggah…') : hasProof ? t('Ganti Bukti') : t('Unggah Bukti')}
+        <label className="border-line inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-lg border bg-card px-3.5 font-semibold transition hover:bg-page">
+          <UploadIcon className="h-3.5 w-3.5" />
+          <span>
+            {uploading
+              ? t('Mengunggah…')
+              : hasProof
+                ? t('Ganti Bukti')
+                : t('Unggah Bukti')}
+          </span>
           <input
             type="file"
             accept="image/jpeg,image/png,image/webp"

@@ -3,6 +3,7 @@ import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-do
 import { api, ApiError } from '../../lib/api'
 import { useLanguage } from '../../lib/language'
 import AdminFooter from '../../components/AdminFooter'
+import { ExternalLinkIcon } from '../../components/icons'
 
 export default function AdminLayout() {
   const navigate = useNavigate()
@@ -72,9 +73,10 @@ export default function AdminLayout() {
             <Link
               to="/"
               target="_blank"
-              className="text-muted hidden text-xs font-semibold hover:text-primary-text sm:inline"
+              className="text-muted hidden min-h-9 items-center gap-1 text-xs font-semibold transition hover:text-primary-text sm:inline-flex"
             >
-              {t('Lihat Situs')} ↗
+              <span>{t('Lihat Situs')}</span>
+              <ExternalLinkIcon className="h-3.5 w-3.5" />
             </Link>
             <span className="text-muted hidden text-sm sm:inline">
               {username}
@@ -94,10 +96,10 @@ export default function AdminLayout() {
               to={link.to}
               end={link.end}
               className={({ isActive }) =>
-                `flex min-h-10 shrink-0 items-center rounded-lg px-3 text-sm font-semibold ${
+                `flex min-h-11 shrink-0 items-center rounded-lg px-3.5 text-sm font-semibold transition ${
                   isActive
                     ? 'bg-primary-soft text-primary-ink'
-                    : 'text-muted hover:bg-page'
+                    : 'text-muted hover:bg-page hover:text-ink'
                 }`
               }
             >

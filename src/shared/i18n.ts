@@ -505,6 +505,410 @@ const EN: Record<string, string> = {
   'Total Produk': 'Total Products',
   'Klik Afiliasi (30h)': 'Affiliate Clicks (30d)',
   'Produk Terpopuler': 'Top Products',
+
+  // Tambahan terjemahan lengkap UI publik, QRIS, E-Commerce, Donasi & Admin
+  'Tautan rekomendasi': 'Recommended link',
+  'Lihat produk': 'View product',
+  'Bukti Pembayaran': 'Payment Proof',
+  'Gagal mengirim konfirmasi pembayaran.': 'Failed to submit payment confirmation.',
+  'Gagal mengunggah bukti pembayaran.': 'Failed to upload payment proof.',
+  'Mengirim…': 'Sending…',
+  'Navigasi utama': 'Main navigation',
+  'QRIS PEMBAYARAN DINAMIS': 'DYNAMIC QRIS PAYMENT',
+  'TOTAL BAYAR': 'TOTAL PAYABLE',
+  'QRIS (DANA / Semua Bank)': 'QRIS (DANA / All Banks & E-Wallets)',
+  'Kopi': 'Coffee',
+
+  // Halaman Donasi Publik & Status Donasi
+  'Gagal memuat halaman dukungan.': 'Failed to load support page.',
+  'Nominal dukungan harus antara {min} sampai {max}.':
+    'Support amount must be between {min} and {max}.',
+  'Masukkan nama Anda atau centang kirim sebagai anonim.':
+    'Enter your name or check send anonymously.',
+  'Gagal membuat transaksi dukungan.': 'Failed to create support transaction.',
+  'Halaman dukungan gagal dimuat.': 'Failed to load support page.',
+  'Halaman dukungan tidak aktif': 'Support page is inactive',
+  'Pemilik situs belum mengaktifkan modul donasi.':
+    'The site owner has not enabled the donation module yet.',
+  'Pembayaran QRIS belum dikonfigurasi oleh kreator.':
+    'QRIS payment has not been configured by the creator yet.',
+  'Nama atau @handle Anda': 'Your name or @handle',
+  'Email': 'Email',
+  'opsional, untuk tanda terima': 'optional, for receipt',
+  'Tulis pesan semangat atau catatan singkat…':
+    'Write an encouraging message or short note…',
+  'Periode leaderboard': 'Leaderboard period',
+  'Tautan donasi tidak valid.': 'Invalid donation link.',
+  'Data donasi tidak ditemukan.': 'Donation record not found.',
+  'Data dukungan tidak ditemukan': 'Support record not found',
+  'Kembali ke halaman dukungan': 'Back to support page',
+  'Dukungan': 'Support',
+  'Dari {name} · {amount}': 'From {name} · {amount}',
+  'Dukungan Anda sebesar {amount} telah terkonfirmasi dan tampil di halaman dukungan.':
+    'Your support of {amount} has been confirmed and is now shown on the support page.',
+  'Transaksi dibatalkan': 'Transaction cancelled',
+
+  // Halaman Home, Detail Produk & Status Pesanan
+  'Filter tipe produk': 'Filter product type',
+  'Tautan pesanan tidak valid.': 'Invalid order link.',
+  'Pesanan tidak ditemukan.': 'Order not found.',
+  'Pesanan tidak ditemukan': 'Order not found',
+  'Silakan buat pesanan baru jika Anda masih ingin membeli produk ini.':
+    'Please create a new order if you still want to purchase this product.',
+  'Produk digital tidak ditemukan.': 'Digital product not found.',
+  'Nama lengkap minimal 2 karakter.': 'Full name must be at least 2 characters.',
+  'Masukkan alamat email yang valid untuk pengiriman file.':
+    'Enter a valid email address for file delivery.',
+  'Gagal membuat pesanan. Silakan coba lagi.':
+    'Failed to create order. Please try again.',
+  'Produk tidak ditemukan': 'Product not found',
+  'Nomor WA atau catatan tambahan': 'WhatsApp number or extra note',
+  'Scan QRIS dari DANA, GoPay, OVO, atau Mobile Banking':
+    'Scan QRIS with DANA, GoPay, OVO, or Mobile Banking',
+  'Akses produk langsung dikirim ke email Anda':
+    'Product access is delivered straight to your email',
+  'Checkout instan tanpa perlu membuat akun':
+    'Instant checkout with no account required',
+
+  // Admin Dashboard
+  '{count} pesanan lunas': '{count} paid orders',
+  'Total {all} ({count}x)': 'Total {all} ({count}x)',
+  '{digital} digital · {aff} afiliasi': '{digital} digital · {aff} affiliate',
+  '{count} klik 7 hari terakhir': '{count} clicks in last 7 days',
+  'Ringkasan performa toko digital, afiliasi, dan donasi Anda.':
+    'Overview of your digital store, affiliate catalog, and donations.',
+  'Ada transaksi menunggu pembayaran / verifikasi:':
+    'Transactions awaiting payment or verification:',
+  '{count} Pesanan': '{count} Orders',
+  '{count} Donasi': '{count} Donations',
+  'Tambahkan produk digital atau afiliasi untuk mulai.':
+    'Add digital or affiliate products to get started.',
+
+  // Admin Donasi & Milestone
+  'Gagal memuat donasi.': 'Failed to load donations.',
+  'Konfirmasi donasi {code} sebesar {amount}?':
+    'Confirm donation {code} for {amount}?',
+  'Batalkan transaksi donasi ini?': 'Cancel this donation transaction?',
+  'Terkumpul {raised} · {pending} menunggu konfirmasi':
+    'Raised {raised} · {pending} pending verification',
+  'Daftar Donasi': 'Donations List',
+  'Target / Milestone': 'Goals / Milestones',
+  'Belum ada dukungan masuk.': 'No support received yet.',
+  'Menunggu bayar': 'Awaiting payment',
+  'Donasi {amount} (kode {code})': 'Donation {amount} (code {code})',
+  'Tulis balasan terima kasih dari kreator…':
+    'Write a thank-you reply from the creator…',
+  'Simpan Balasan': 'Save Reply',
+  'Sembunyikan dari Feed': 'Hide from Feed',
+  'Tampilkan di Feed': 'Show in Feed',
+  'Buat Target / Milestone Baru': 'Create New Goal / Milestone',
+  'Judul Target': 'Goal Title',
+  'Contoh: Biaya Server 1 Tahun': 'Example: 1 Year Server Hosting',
+  'Nominal Target': 'Target Amount',
+  'Saldo Awal (opsional)': 'Starting Amount (optional)',
+  'Jadikan target aktif di halaman donasi':
+    'Set as active goal on donation page',
+  'Simpan Target': 'Save Goal',
+  'Belum ada target milestone.': 'No milestone goals yet.',
+  'Aktif': 'Active',
+  'Nonaktifkan': 'Deactivate',
+  'Aktifkan': 'Activate',
+
+  // Admin Pesanan
+  'Gagal memuat pesanan.': 'Failed to load orders.',
+  'Konfirmasi pembayaran pesanan {code} sebesar {amount}? File digital akan otomatis dikirim ke {email}.':
+    'Confirm payment for order {code} of {amount}? The digital file will automatically be sent to {email}.',
+  'Pesanan ditandai lunas, namun email gagal terkirim: {err}':
+    'Order marked as paid, but email delivery failed: {err}',
+  'Pesanan dikonfirmasi lunas dan email pengiriman telah dikirim.':
+    'Order confirmed as paid and delivery email sent.',
+  'Gagal konfirmasi pesanan.': 'Failed to confirm order.',
+  'Email produk berhasil dikirim ulang.':
+    'Product delivery email resent successfully.',
+  'Gagal mengirim ulang email.': 'Failed to resend email.',
+  'Kuota & masa berlaku unduhan telah diperbarui.':
+    'Download quota and expiry have been reset.',
+  'Gagal mereset unduhan.': 'Failed to reset downloads.',
+  'Batalkan pesanan {code}?': 'Cancel order {code}?',
+  'Gagal membatalkan pesanan.': 'Failed to cancel order.',
+  '{total} pesanan · {pending} menunggu pembayaran/verifikasi':
+    '{total} orders · {pending} awaiting payment/verification',
+  'Cari kode pesanan, nama, email, atau produk…':
+    'Search order code, name, email, or product…',
+  'Belum ada pesanan.': 'No orders yet.',
+  'Pesanan produk digital dari pengunjung akan muncul di sini.':
+    'Digital product orders from visitors will appear here.',
+  'Dibuat': 'Created',
+  'Unduhan': 'Downloads',
+  'Harga {price} (kode {code})': 'Price {price} (code {code})',
+
+  // Admin Produk & Form Produk
+  'Gagal mengunggah berkas digital.': 'Failed to upload digital file.',
+  'Harga produk tidak valid.': 'Invalid product price.',
+  'Jual sendiri, bayar QRIS & kirim via email':
+    'Sell directly, pay via QRIS & deliver by email',
+  'Tanpa transaksi, keluar ke Shopee / link lain':
+    'No checkout, links out to Shopee or another URL',
+  'Link Produk (Shopee atau URL lain)': 'Product Link (Shopee or other URL)',
+  'Ambil Shopee': 'Fetch Shopee',
+  'Link Afiliasi Tujuan': 'Affiliate Destination Link',
+  'Label Platform': 'Platform Label',
+  'Nama Produk': 'Product Name',
+  'Slug URL': 'URL Slug',
+  'opsional, otomatis dari nama': 'optional, generated from name',
+  'Harga Coret': 'Compare-at Price',
+  'Teks Terjual': 'Sold Text',
+  'Jelaskan isi produk, format berkas, dan manfaatnya. Mendukung **tebal**, ## judul, dan - daftar.':
+    'Describe what is included, file format, and benefits. Supports **bold**, ## headings, and - lists.',
+  'Tipe Pengiriman Produk Digital': 'Digital Product Delivery Type',
+  'Unggah File (Disimpan Privat di R2)': 'Upload File (Stored Privately in R2)',
+  'Tautan Eksternal (Google Drive / Notion / Figma)':
+    'External Link (Google Drive / Notion / Figma)',
+  'Teks / Kode Lisensi / Instruksi': 'Text / License Key / Instructions',
+  'Gabungan (File + Tautan / Catatan)': 'Combined (File + Link / Notes)',
+  'Berkas Produk Digital (Maks 90 MB)': 'Digital Product File (Max 90 MB)',
+  'Mengunggah berkas…': 'Uploading file…',
+  'Ganti Berkas': 'Replace File',
+  'Pilih & Unggah Berkas': 'Choose & Upload File',
+  'Batas Unduhan per Pesanan': 'Download Limit per Order',
+  'Masa Berlaku Link (Hari)': 'Link Expiry (Days)',
+  'Tautan Eksternal Produk': 'External Product Link',
+  'Catatan / Kode Lisensi / Panduan Akses':
+    'Notes / License Key / Access Guide',
+  'Teks ini akan dikirim ke email pembeli setelah pembayaran dikonfirmasi.':
+    'This text will be emailed to the buyer after payment is confirmed.',
+  'Gambar Produk': 'Product Image',
+  'Unggah Gambar': 'Upload Image',
+  'Tandai sebagai Pilihan Teratas (TOP)': 'Mark as Top Pick (TOP)',
+  'Simpan Produk': 'Save Product',
+  'Hapus produk "{title}"? Gambar dan data terkait ikut dihapus. Tindakan ini tidak bisa dibatalkan.':
+    'Delete "{title}"? Its image and related data will also be deleted. This cannot be undone.',
+  'Filter tipe': 'Filter type',
+  'Tambahkan produk digital sendiri atau produk afiliasi pertama Anda.':
+    'Add your own digital product or your first affiliate pick.',
+
+  // Admin Pengaturan (Semua Tab)
+  'Gagal memuat pengaturan.': 'Failed to load settings.',
+  'QRIS berhasil dibaca dari gambar. Klik "Simpan Pengaturan QRIS" untuk memvalidasi & mengaktifkan.':
+    'QRIS read from image. Click "Save QRIS Settings" to validate and activate.',
+  'Gagal membaca gambar QRIS.': 'Failed to read QRIS image.',
+  'Gagal menguji QRIS.': 'Failed to generate test QRIS.',
+  'Masukkan email tujuan untuk tes pengiriman.':
+    'Enter a recipient email address to send a test.',
+  'Email uji coba berhasil dikirim ke {email}.':
+    'Test email sent successfully to {email}.',
+  'Gagal mengirim email tes.': 'Failed to send test email.',
+  'Pesan tes Telegram berhasil dikirim.': 'Telegram test message sent.',
+  'Gagal mengirim pesan tes Telegram.': 'Failed to send Telegram test message.',
+  'Gagal mengunggah avatar.': 'Failed to upload avatar.',
+  'Shopee API': 'Shopee API',
+  'Atur modul aktif, pembayaran QRIS DANA, pengiriman email, dan profil kreator Anda.':
+    'Configure active modules, DANA QRIS payments, email delivery, and your creator profile.',
+  'Kategori pengaturan': 'Settings sections',
+  'Modul Aktif (Multi-Purpose)': 'Active Modules (Multi-Purpose)',
+  'Aktifkan satu, dua, atau ketiga modul sesuai kebutuhan situs Anda.':
+    'Enable any combination of the three modules to fit your site.',
+  'Toko Produk Digital': 'Digital Product Store',
+  'Jual produk digital sendiri dengan QRIS dinamis dan pengiriman via email.':
+    'Sell your own digital products with dynamic QRIS and email delivery.',
+  'Katalog Link Afiliasi': 'Affiliate Link Catalog',
+  'Kurasi produk afiliasi Shopee atau platform lain tanpa transaksi.':
+    'Curate Shopee or external affiliate products with no checkout.',
+  'Sistem Donasi / Dukungan': 'Donation / Support System',
+  'Terima dukungan dana & pesan ala Buy Me a Coffee / Saweria via QRIS.':
+    'Accept Buy Me a Coffee / Saweria-style tips and messages via QRIS.',
+  'Tampilan Halaman Utama (/)': 'Homepage Mode (/)',
+  'Etalase Gabungan (Digital + Afiliasi)':
+    'Combined Storefront (Digital + Affiliate)',
+  'Fokus Toko Produk Digital': 'Digital Store Only',
+  'Fokus Katalog Afiliasi': 'Affiliate Catalog Only',
+  'Langsung Halaman Donasi': 'Direct to Donation Page',
+  'Teks banner atas': 'Top banner text',
+  'Produk per muatan': 'Products per load',
+  'Simpan Pengaturan Umum': 'Save General Settings',
+  'Pengaturan pembayaran QRIS disimpan.': 'QRIS payment settings saved.',
+  'QRIS Statis DANA → Dinamis': 'Static DANA QRIS → Dynamic',
+  'Unggah gambar QRIS statis dari aplikasi DANA Bisnis/Merchant. Sistem otomatis mengubahnya menjadi QRIS dinamis sesuai nominal & nomor pesanan.':
+    'Upload your static QRIS image from DANA Business/Merchant. Makinship automatically converts it into a dynamic QRIS matching each order amount.',
+  'Unggah Gambar QRIS Statis': 'Upload Static QRIS Image',
+  'QRIS statis telah dihapus.': 'Static QRIS has been removed.',
+  'Hapus QRIS Tersimpan': 'Remove Saved QRIS',
+  'Atau tempel teks payload QRIS mentah (000201…)':
+    'Or paste raw QRIS payload text (000201…)',
+  'QRIS sudah tersimpan. Kosongkan jika tidak ingin mengganti.':
+    'QRIS is already saved. Leave blank to keep the current one.',
+  'Mode Konversi QRIS': 'QRIS Conversion Mode',
+  'QRIS Dinamis (010212 + Nominal otomatis, Tag 62 utuh) — Standar':
+    'Dynamic QRIS (010212 + Auto amount, Tag 62 intact) — Standard',
+  'QRIS Statis Bernominal (010211 + Nominal otomatis) — Alternatif bila 010212 ditolak':
+    'Static with Amount (010211 + Auto amount) — Fallback if 010212 is rejected',
+  'QRIS Statis Asli (tanpa ubah payload, pembeli input nominal manual)':
+    'Original Static QRIS (unmodified payload, buyer enters amount manually)',
+  'Jika saat klik Bayar transaksi tertolak oleh DANA/bank, pastikan opsi Tag 62 di bawah MATI, lalu uji Mode "QRIS Statis Bernominal" atau "QRIS Statis Asli" dengan tombol tes di bawah.':
+    'If payment is rejected by DANA/banks when tapping Pay, make sure Tag 62 below is OFF, then test "Static with Amount" or "Original Static QRIS" using the test buttons below.',
+  'Mode Kode Unik (1–999)': 'Unique Code Mode (1–999)',
+  'Tambahkan ke nominal (disarankan)': 'Add to amount (recommended)',
+  'Kurangkan dari nominal': 'Subtract from amount',
+  'Nonaktif (nominal pas)': 'Disabled (exact amount)',
+  'Batas Waktu Pembayaran (Menit)': 'Payment Expiry (Minutes)',
+  'Sisipkan Nomor Pesanan pada Tag 62 QRIS':
+    'Embed Order Reference in QRIS Tag 62',
+  'Eksperimental': 'Experimental',
+  'Biarkan MATI untuk DANA & mayoritas QRIS statis. Mengubah Tag 62 (Bill Number) sering membuat transaksi ditolak saat klik Bayar karena nomor tagihan tidak terdaftar di server acquirer.':
+    'Keep OFF for DANA and most static QRIS. Modifying Tag 62 (Bill Number) often causes payment rejection because the bill number is not registered on the acquirer server.',
+  'Opsi Tag 62 sedang aktif. Jika pembayaran QRIS DANA tertolak saat klik Bayar, matikan centang ini lalu simpan.':
+    'Tag 62 option is currently ON. If DANA QRIS payments are rejected when tapping Pay, uncheck this and save.',
+  'Uji Scan & Bayar QRIS': 'Test QRIS Scan & Pay',
+  'Gunakan minimal Rp 1.000 dan bayar dari akun e-wallet/bank yang berbeda (bukan akun DANA pemilik QRIS sendiri).':
+    'Use at least Rp 1,000 and pay from a different bank/e-wallet account (not the same DANA account that owns the merchant QRIS).',
+  'Nominal tes QRIS': 'QRIS test amount',
+  'Tes Dinamis (010212)': 'Test Dynamic (010212)',
+  'Tes Statis+Nominal (010211)': 'Test Static+Amount (010211)',
+  'Verifikasi Otomatis via Notifikasi HP (Opsional)':
+    'Auto-Verify via Phone Notifications (Optional)',
+  'Untuk konfirmasi lunas otomatis tanpa klik manual, teruskan notifikasi pembayaran masuk dari aplikasi DANA di HP Android Anda (via MacroDroid / Tasker) ke endpoint berikut:':
+    'For automatic payment confirmation without manual approval, forward incoming DANA payment notifications from your Android phone (via MacroDroid / Tasker) to this endpoint:',
+  'Webhook Secret (Header Authorization: Bearer …)':
+    'Webhook Secret (Header Authorization: Bearer …)',
+  'Sudah diatur (isi untuk mengganti)': 'Configured (enter to replace)',
+  'Masukkan token rahasia acak': 'Enter a random secret token',
+  'Pola Regex Nominal DANA': 'DANA Amount Regex Pattern',
+  'Simpan Pengaturan QRIS': 'Save QRIS Settings',
+  'Log Notifikasi Webhook Terbaru': 'Recent Webhook Notification Logs',
+  'Cocok: {type} #{id}': 'Matched: {type} #{id}',
+  'Tidak cocok': 'No match',
+  'Pengaturan email & notifikasi disimpan.':
+    'Email and notification settings saved.',
+  'Pengiriman Email Produk Digital': 'Digital Product Email Delivery',
+  'Gunakan HTTP Email API agar pengiriman file produk digital berjalan cepat dan andal di Cloudflare Workers.':
+    'Use an HTTP Email API for fast, reliable digital product delivery on Cloudflare Workers.',
+  'Provider Email': 'Email Provider',
+  'Nonaktif': 'Disabled',
+  'Resend (Rekomendasi)': 'Resend (Recommended)',
+  'API Key / Bearer Secret': 'API Key / Bearer Secret',
+  'Tersimpan (isi untuk mengganti)': 'Saved (enter to replace)',
+  'Nama Pengirim': 'Sender Name',
+  'Alamat Email Pengirim': 'Sender Email Address',
+  'Uji Pengiriman Email': 'Test Email Delivery',
+  'Kirim Email Tes': 'Send Test Email',
+  'Notifikasi Admin (Pesanan & Donasi Baru)':
+    'Admin Notifications (New Orders & Donations)',
+  'Email Notifikasi Admin (opsional)': 'Admin Notification Email (optional)',
+  'Kirim Tes Telegram': 'Send Telegram Test',
+  'Simpan Pengaturan Email': 'Save Email Settings',
+  'Pengaturan kreator & donasi disimpan.':
+    'Creator and donation settings saved.',
+  'Unggah Avatar Kreator': 'Upload Creator Avatar',
+  'Nama Kreator': 'Creator Name',
+  'Gaya Pilihan Nominal Donasi': 'Donation Amount Style',
+  'Tombol Nominal Cepat (ala Saweria)': 'Quick Preset Amounts (Saweria-style)',
+  'Satuan Traktir / Kopi (ala Buy Me a Coffee)':
+    'Treat / Coffee Units (Buy Me a Coffee-style)',
+  'Bio / Ajakan Dukungan': 'Bio / Support Message',
+  'Terima kasih sudah mendukung karya open source dan konten saya!':
+    'Thank you for supporting my open source work and content!',
+  'Emoji': 'Emoji',
+  'Nama Satuan': 'Unit Name',
+  'Harga per Satuan': 'Price per Unit',
+  'Daftar Preset Nominal (pisahkan dengan koma)':
+    'Preset Amounts (comma-separated)',
+  'Minimal Donasi': 'Minimum Donation',
+  'Maksimal Donasi': 'Maximum Donation',
+  'Tampilkan Leaderboard Pendukung Teratas': 'Show Top Supporters Leaderboard',
+  'Filter Kata Terlarang (pisahkan koma)':
+    'Profanity Filter Words (comma-separated)',
+  'Tautan Media Sosial': 'Social Links',
+  'Tambah Tautan': 'Add Link',
+  'Hapus tautan': 'Remove link',
+  'Simpan Pengaturan Donasi': 'Save Donation Settings',
+  'Tersimpan di server (isi untuk mengganti)':
+    'Saved on server (enter to replace)',
+  'Kredensial Shopee dihapus.': 'Shopee credentials cleared.',
+  'Hapus Kredensial': 'Clear Credentials',
+  'Ubah Password Admin': 'Change Admin Password',
+  'Password baru (min. 10 karakter)': 'New password (min. 10 characters)',
+
+  // Pesan error API Worker (v2)
+  'Sinkronisasi otomatis hanya berlaku untuk produk afiliasi Shopee.':
+    'Auto-sync is only available for Shopee affiliate products.',
+  'Berkas produk digital wajib dipilih.': 'A digital product file is required.',
+  'Berkas tidak boleh kosong.': 'File cannot be empty.',
+  'Ukuran berkas maksimal 90 MB. Untuk berkas lebih besar, gunakan tipe pengiriman Tautan Eksternal.':
+    'Maximum file size is 90 MB. For larger files, use the External Link delivery type.',
+  'Bukti tidak ditemukan.': 'Proof image not found.',
+  'ID pesanan tidak valid.': 'Invalid order ID.',
+  'Pesanan tidak ditemukan atau sudah lunas.':
+    'Order not found or already paid.',
+  'Pesanan belum berstatus lunas.': 'Order has not been marked as paid yet.',
+  'Donasi tidak ditemukan.': 'Donation not found.',
+  'Donasi tidak ditemukan atau sudah lunas.':
+    'Donation not found or already paid.',
+  'Target tidak ditemukan.': 'Goal milestone not found.',
+  'Simpan QRIS statis terlebih dahulu sebelum menguji.':
+    'Save your static QRIS first before testing.',
+  'Masukkan alamat email tujuan yang valid.':
+    'Enter a valid recipient email address.',
+  'Halaman donasi sedang tidak aktif.': 'The donation page is currently disabled.',
+  'Metode pembayaran QRIS belum diatur oleh pemilik situs.':
+    'QRIS payment has not been set up by the site owner yet.',
+  'Terlalu banyak permintaan donasi. Silakan coba lagi beberapa menit lagi.':
+    'Too many donation requests. Please try again in a few minutes.',
+  'Transaksi donasi sudah kedaluwarsa.': 'This donation transaction has expired.',
+  'Berkas bukti pembayaran wajib dipilih.': 'Please select a payment proof image.',
+  'Toko produk digital sedang tidak aktif.':
+    'The digital store is currently disabled.',
+  'Terlalu banyak permintaan pesanan. Silakan coba lagi beberapa menit lagi.':
+    'Too many order requests. Please try again in a few minutes.',
+  'Harga produk tidak valid untuk pembayaran QRIS.':
+    'Product price is not valid for QRIS payment.',
+  'Pesanan tidak ditemukan atau tautan akses tidak valid.':
+    'Order not found or access link is invalid.',
+  'Pesanan sudah kedaluwarsa atau dibatalkan.':
+    'This order has expired or been cancelled.',
+  'Akses unduhan tidak tersedia untuk pesanan ini.':
+    'Download access is not available for this order.',
+  'Produk ini tidak memiliki berkas unduhan.':
+    'This product does not have a downloadable file.',
+  'Tautan unduhan belum tersedia. Hubungi admin.':
+    'Download link is not available yet. Please contact the admin.',
+  'Masa berlaku tautan unduhan sudah habis.': 'This download link has expired.',
+  'Batas maksimum unduhan sudah tercapai.':
+    'Maximum download limit has been reached.',
+  'Batas maksimum unduhan telah tercapai.':
+    'Maximum download limit has been reached.',
+  'Berkas produk tidak ditemukan di penyimpanan.':
+    'Product file was not found in storage.',
+  'Tautan unduhan tidak valid.': 'Invalid download link.',
+  'Tautan unduhan tidak valid atau sudah dicabut.':
+    'Download link is invalid or has been revoked.',
+  'Berkas produk tidak ditemukan.': 'Product file not found.',
+  'Webhook pembayaran belum diaktifkan.': 'Payment webhook is not enabled.',
+  'Token webhook tidak valid.': 'Invalid webhook token.',
+  'Payload JSON tidak valid.': 'Invalid JSON payload.',
+  'Teks notifikasi kosong.': 'Notification body is empty.',
+  'Link produk atau link afiliasi wajib diisi.':
+    'Product link or affiliate link is required.',
+  'Harga produk digital minimal Rp 100.':
+    'Minimum digital product price is Rp 100.',
+  'Unggah berkas produk digital terlebih dahulu.':
+    'Please upload the digital product file first.',
+  'Tautan akses eksternal produk digital wajib diisi.':
+    'External access link for the digital product is required.',
+  'Catatan atau kode lisensi produk digital wajib diisi.':
+    'Notes or license key for the digital product is required.',
+  'Isi minimal satu konten pengiriman (berkas, tautan, atau catatan).':
+    'Provide at least one delivery item (file, link, or notes).',
+  'Payload QRIS tidak valid atau terlalu pendek.':
+    'Invalid or too short QRIS payload.',
+  'Format QRIS tidak dikenali (harus diawali 000201). Pastikan yang diunggah adalah QRIS Merchant/Bisnis, bukan tautan QR Minta DANA personal.':
+    'Unrecognized QRIS format (must start with 000201). Make sure you upload a Merchant/Business QRIS, not a personal DANA Receive link.',
+  'Struktur TLV QRIS tidak valid.': 'Invalid QRIS TLV structure.',
+  'Checksum CRC-16 QRIS (tag 63) tidak ditemukan.':
+    'QRIS CRC-16 checksum (tag 63) not found.',
+  'Checksum CRC-16 QRIS tidak cocok. Pastikan payload lengkap dan tidak terpotong.':
+    'QRIS CRC-16 checksum mismatch. Ensure the payload is complete and not truncated.',
+  'QRIS harus berkode negara Indonesia (ID).':
+    'QRIS must have Indonesia country code (ID).',
 }
 
 export function normalizeLanguage(value: unknown): Language {

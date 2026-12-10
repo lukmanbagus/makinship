@@ -22,7 +22,7 @@ export default function LayoutToggle({
         onClick={() => onChange('grid')}
         aria-pressed={layout === 'grid'}
         aria-label={t('Tampilan grid')}
-        className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-semibold transition ${
+        className={`inline-flex min-h-10 min-w-10 items-center justify-center gap-1.5 rounded-md px-2.5 text-xs font-semibold transition ${
           layout === 'grid'
             ? 'bg-primary-soft text-primary-ink'
             : 'text-muted hover:text-ink'
@@ -36,7 +36,7 @@ export default function LayoutToggle({
         onClick={() => onChange('list')}
         aria-pressed={layout === 'list'}
         aria-label={t('Tampilan list')}
-        className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-semibold transition ${
+        className={`inline-flex min-h-10 min-w-10 items-center justify-center gap-1.5 rounded-md px-2.5 text-xs font-semibold transition ${
           layout === 'list'
             ? 'bg-primary-soft text-primary-ink'
             : 'text-muted hover:text-ink'

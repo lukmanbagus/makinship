@@ -3,6 +3,7 @@ import { imageUrl } from '../lib/format'
 import { useCurrency } from '../lib/currency'
 import { trackClick } from '../lib/track'
 import { useLanguage } from '../lib/language'
+import { ExternalLinkIcon } from './icons'
 import type { PublicProduct } from '../../shared/types'
 
 export type ProductLayout = 'grid' | 'list'
@@ -22,6 +23,11 @@ export default function ProductCard({
     isDigital &&
     product.comparePrice !== null &&
     product.comparePrice > product.price
+  const discountPct = hasDiscount
+    ? Math.round(
+        ((product.comparePrice! - product.price) / product.comparePrice!) * 100,
+      )
+    : 0
 
   const cardInner =
     layout === 'list' ? (
@@ -35,7 +41,7 @@ export default function ProductCard({
               height={224}
               loading="lazy"
               decoding="async"
-              className="h-full w-full object-cover transition group-hover:scale-[1.02]"
+              className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]"
             />
           ) : (
             <div className="text-muted flex h-full w-full items-center justify-center text-xs">
@@ -43,7 +49,7 @@ export default function ProductCard({
             </div>
           )}
           {product.isTop && (
-            <span className="bg-primary absolute top-1.5 left-1.5 rounded-md px-1.5 py-0.5 text-[10px] font-extrabold text-on-primary uppercase">
+            <span className="bg-primary absolute top-1.5 left-1.5 rounded-md px-1.5 py-0.5 text-[10px] font-extrabold text-on-primary uppercase shadow-xs">
               TOP
             </span>
           )}
@@ -51,41 +57,47 @@ export default function ProductCard({
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           <div className="flex flex-wrap items-center gap-1.5">
             {isDigital ? (
-              <span className="bg-primary-soft text-primary-ink rounded px-1.5 py-0.5 text-[10px] font-bold uppercase">
+              <span className="bg-primary-soft text-primary-ink rounded-md px-2 py-0.5 text-[10px] font-bold uppercase">
                 {t('Digital')}
               </span>
             ) : (
               product.platformLabel && (
-                <span className="bg-page text-muted rounded px-1.5 py-0.5 text-[10px] font-semibold">
+                <span className="bg-page text-muted border-line rounded-md border px-2 py-0.5 text-[10px] font-semibold">
                   {product.platformLabel}
                 </span>
               )
             )}
+            {hasDiscount && discountPct > 0 && (
+              <span className="rounded-md bg-green-50 px-1.5 py-0.5 text-[10px] font-bold text-green-700">
+                -{discountPct}%
+              </span>
+            )}
           </div>
-          <h3 className="line-clamp-2 text-sm leading-snug font-semibold sm:text-base">
+          <h3 className="line-clamp-2 text-sm leading-snug font-semibold text-ink sm:text-base">
             {product.title}
           </h3>
           <div className="flex flex-wrap items-baseline gap-2">
-            <p className="text-primary-text text-lg font-extrabold tracking-tight sm:text-xl">
+            <p className="text-primary-text text-lg font-extrabold tracking-tight tabular-nums sm:text-xl">
               {formatPrice(product.price)}
             </p>
             {hasDiscount && (
-              <span className="text-muted text-xs line-through">
+              <span className="text-muted text-xs line-through tabular-nums">
                 {formatPrice(product.comparePrice!)}
               </span>
             )}
           </div>
-          {isDigital ? (
-            <p className="text-muted text-xs">
-              {product.salesCount > 0
-                ? t('{count} terjual', { count: product.salesCount })
-                : t('Produk digital · Beli langsung')}
-            </p>
-          ) : (
-            product.soldText && (
-              <p className="text-muted text-xs">{product.soldText}</p>
-            )
-          )}
+          <div className="text-muted flex items-center justify-between gap-2 text-xs">
+            <span>
+              {isDigital
+                ? product.salesCount > 0
+                  ? t('{count} terjual', { count: product.salesCount })
+                  : t('Produk digital · Beli langsung')
+                : product.soldText || t('Tautan rekomendasi')}
+            </span>
+            {!isDigital && (
+              <ExternalLinkIcon className="h-3.5 w-3.5 shrink-0 opacity-60 transition group-hover:opacity-100" />
+            )}
+          </div>
         </div>
       </>
     ) : (
@@ -99,7 +111,7 @@ export default function ProductCard({
               height={400}
               loading="lazy"
               decoding="async"
-              className="h-full w-full object-cover transition group-hover:scale-[1.02]"
+              className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]"
             />
           ) : (
             <div className="text-muted flex h-full w-full items-center justify-center text-xs">
@@ -108,50 +120,56 @@ export default function ProductCard({
           )}
           <div className="absolute top-2 left-2 flex flex-wrap gap-1">
             {product.isTop && (
-              <span className="bg-primary rounded-md px-2 py-0.5 text-[11px] font-extrabold text-on-primary uppercase">
+              <span className="bg-primary rounded-md px-2 py-0.5 text-[10px] font-extrabold text-on-primary uppercase shadow-xs">
                 TOP
               </span>
             )}
             {isDigital && (
-              <span className="rounded-md bg-ink/85 px-2 py-0.5 text-[11px] font-bold text-white uppercase">
+              <span className="rounded-md bg-ink/85 px-2 py-0.5 text-[10px] font-bold text-white uppercase backdrop-blur-xs">
                 {t('Digital')}
               </span>
             )}
           </div>
+          {hasDiscount && discountPct > 0 && (
+            <span className="absolute top-2 right-2 rounded-md bg-green-600 px-1.5 py-0.5 text-[10px] font-extrabold text-white shadow-xs">
+              -{discountPct}%
+            </span>
+          )}
         </div>
-        <div className="flex flex-1 flex-col gap-1 p-2.5 sm:p-3">
-          <h3 className="line-clamp-2 min-h-[2.5rem] text-sm leading-snug font-medium">
+        <div className="flex flex-1 flex-col gap-1.5 p-3">
+          <h3 className="line-clamp-2 min-h-[2.5rem] text-sm leading-snug font-semibold text-ink">
             {product.title}
           </h3>
-          <div className="flex flex-wrap items-baseline gap-1.5">
-            <p className="text-primary-text text-base font-extrabold tracking-tight sm:text-lg">
+          <div className="mt-auto flex flex-wrap items-baseline gap-1.5 pt-1">
+            <p className="text-primary-text text-base font-extrabold tracking-tight tabular-nums sm:text-lg">
               {formatPrice(product.price)}
             </p>
             {hasDiscount && (
-              <span className="text-muted text-xs line-through">
+              <span className="text-muted text-xs line-through tabular-nums">
                 {formatPrice(product.comparePrice!)}
               </span>
             )}
           </div>
-          {isDigital ? (
-            <p className="text-muted text-xs">
-              {product.salesCount > 0
-                ? t('{count} terjual', { count: product.salesCount })
-                : t('Beli sekarang')}
-            </p>
-          ) : (
-            <p className="text-muted text-xs">
-              {product.soldText || product.platformLabel || ''}
-            </p>
-          )}
+          <div className="text-muted flex items-center justify-between gap-1 text-xs">
+            <span className="truncate">
+              {isDigital
+                ? product.salesCount > 0
+                  ? t('{count} terjual', { count: product.salesCount })
+                  : t('Beli sekarang')
+                : product.soldText || product.platformLabel || t('Lihat produk')}
+            </span>
+            {!isDigital && (
+              <ExternalLinkIcon className="h-3.5 w-3.5 shrink-0 opacity-50 transition group-hover:opacity-100" />
+            )}
+          </div>
         </div>
       </>
     )
 
   const className =
     layout === 'list'
-      ? 'group border-line flex flex-row items-center gap-3 overflow-hidden rounded-xl border bg-card p-2.5 transition hover:-translate-y-0.5 hover:shadow-md sm:gap-4 sm:p-3'
-      : 'group border-line flex flex-col overflow-hidden rounded-xl border bg-card transition hover:-translate-y-0.5 hover:shadow-md'
+      ? 'group border-line hover:border-primary/35 flex flex-row items-center gap-3.5 overflow-hidden rounded-2xl border bg-card p-3 transition hover:shadow-md sm:gap-4 sm:p-3.5'
+      : 'group border-line hover:border-primary/35 flex flex-col overflow-hidden rounded-2xl border bg-card transition hover:shadow-md'
 
   if (isDigital) {
     return (

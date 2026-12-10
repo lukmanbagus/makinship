@@ -4,6 +4,7 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { api, ApiError } from '../../lib/api'
 import { imageUrl } from '../../lib/format'
 import { useLanguage } from '../../lib/language'
+import { CheckIcon } from '../../components/icons'
 import type { Category, DeliveryType, ProductType } from '../../../shared/types'
 
 function formatBytes(bytes: number | null): string {
@@ -554,8 +555,9 @@ export default function ProductForm() {
                     </label>
                     {digitalFileKey && (
                       <div className="text-xs">
-                        <p className="font-bold text-green-700">
-                          ✓ {digitalFileName}
+                        <p className="inline-flex items-center gap-1 font-bold text-green-700">
+                          <CheckIcon className="h-3.5 w-3.5 shrink-0" />
+                          <span>{digitalFileName}</span>
                         </p>
                         {digitalFileSize && (
                           <p className="text-muted">
