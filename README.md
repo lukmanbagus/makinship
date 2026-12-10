@@ -1,4 +1,4 @@
-![Makinship banner](banner.png)
+![Makinship banner](banner.jpeg)
 
 # Makinship
 
