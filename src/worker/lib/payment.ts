@@ -5,6 +5,7 @@ import type { DeliveryType, UniqueCodeMode } from '../../shared/types'
 import {
   DEFAULT_DANA_REGEX,
   DEFAULT_SITE_NAME,
+  normalizeQrisMode,
   normalizeUniqueCodeMode,
   parseBoolSetting,
 } from './config'
@@ -103,17 +104,23 @@ export function buildDynamicQrisFromSettings(
       'QRIS statis belum dikonfigurasi oleh admin. Silakan atur di Pengaturan Pembayaran.',
     )
   }
+  const mode = normalizeQrisMode(settings.qris_mode)
   const includeOrderRef = parseBoolSetting(
     settings.include_order_ref_in_qris,
-    true,
+    false,
   )
   const qrisPayload = convertStaticToDynamicQris(staticPayload, payableAmount, {
+    mode,
     includeOrderRef,
     orderRef: referenceCode,
   })
   return {
     qrisPayload,
-    merchantName: (settings.qris_merchant_name || settings.site_name || DEFAULT_SITE_NAME).trim(),
+    merchantName: (
+      settings.qris_merchant_name ||
+      settings.site_name ||
+      DEFAULT_SITE_NAME
+    ).trim(),
   }
 }
 

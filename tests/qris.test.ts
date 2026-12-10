@@ -37,16 +37,49 @@ describe('QRIS EMVCo Static -> Dynamic engine', () => {
     expect(computeCrc16Ccitt('123456789')).toBe('29B1')
   })
 
-  it('memvalidasi QRIS statis DANA dan mengekstrak nama & kota merchant', () => {
+  it('memvalidasi QRIS statis DANA dan mengekstrak nama, kota, serta acquirer', () => {
     const sample = buildSampleDanaStaticQris()
     const result = validateQrisPayload(sample)
     expect(result.ok).toBe(true)
     if (result.ok) {
       expect(result.info.merchantName).toBe('MAKINSHIP STORE')
       expect(result.info.merchantCity).toBe('JAKARTA')
+      expect(result.info.acquirer).toBe('ID.DANA.WWW')
       expect(result.info.countryCode).toBe('ID')
       expect(result.info.isStatic).toBe(true)
     }
+  })
+
+  it('mode dynamic default tidak mengubah Tag 62 agar tidak ditolak acquirer DANA', () => {
+    const staticQris = buildSampleDanaStaticQris()
+    const dynamicQris = convertStaticToDynamicQris(staticQris, 15123)
+    const validation = validateQrisPayload(dynamicQris)
+    expect(validation.ok).toBe(true)
+    const fields = parseTlv(dynamicQris)!
+    expect(fields.find((f) => f.tag === '01')?.value).toBe('12')
+    expect(fields.find((f) => f.tag === '54')?.value).toBe('15123')
+    const sub62 = parseTlv(fields.find((f) => f.tag === '62')!.value)!
+    expect(sub62.find((f) => f.tag === '01')).toBeUndefined()
+    expect(sub62.find((f) => f.tag === '07')?.value).toBe('A01')
+  })
+
+  it('mode static_amount mempertahankan Tag 01 = 11 sambil menyisipkan nominal Tag 54', () => {
+    const staticQris = buildSampleDanaStaticQris()
+    const qris = convertStaticToDynamicQris(staticQris, 25000, {
+      mode: 'static_amount',
+    })
+    const validation = validateQrisPayload(qris)
+    expect(validation.ok).toBe(true)
+    const fields = parseTlv(qris)!
+    expect(fields.find((f) => f.tag === '01')?.value).toBe('11')
+    expect(fields.find((f) => f.tag === '54')?.value).toBe('25000')
+  })
+
+  it('mode static_raw mengembalikan payload QRIS statis asli tanpa modifikasi', () => {
+    const staticQris = buildSampleDanaStaticQris()
+    expect(
+      convertStaticToDynamicQris(staticQris, 25000, { mode: 'static_raw' }),
+    ).toBe(staticQris)
   })
 
   it('menolak payload QRIS dengan checksum CRC salah', () => {

@@ -3,6 +3,8 @@
  * validator, and Static-to-Dynamic QRIS converter.
  */
 
+import type { QrisMode } from './types'
+
 export interface TlvField {
   tag: string
   value: string
@@ -14,11 +16,14 @@ export interface ParsedQrisInfo {
   merchantCity: string
   countryCode: string
   pointOfInitiation: string
+  acquirer: string
   isStatic: boolean
+  isTransferQris: boolean
   rawPayload: string
 }
 
 export interface DynamicQrisOptions {
+  mode?: QrisMode
   orderRef?: string
   includeOrderRef?: boolean
 }
@@ -71,6 +76,28 @@ export function encodeTlv(fields: TlvField[]): string {
   return out
 }
 
+function extractAcquirer(fields: TlvField[]): string {
+  for (const field of fields) {
+    const num = Number(field.tag)
+    if (num >= 26 && num <= 45) {
+      const sub = parseTlv(field.value)
+      const domain = sub?.find((item) => item.tag === '00')?.value
+      if (domain) return domain.trim()
+    }
+  }
+  return ''
+}
+
+function detectTransferQris(fields: TlvField[]): boolean {
+  const tag62 = fields.find((f) => f.tag === '62')
+  if (tag62) {
+    const subs = parseTlv(tag62.value) ?? []
+    const purpose = subs.find((s) => s.tag === '08')?.value?.toUpperCase()
+    if (purpose === 'TQRF' || purpose === 'DMCT') return true
+  }
+  return false
+}
+
 export function validateQrisPayload(
   rawInput: string,
 ): { ok: true; info: ParsedQrisInfo } | { ok: false; error: string } {
@@ -81,7 +108,8 @@ export function validateQrisPayload(
   if (!raw.startsWith('000201')) {
     return {
       ok: false,
-      error: 'Format QRIS tidak dikenali (harus diawali 000201).',
+      error:
+        'Format QRIS tidak dikenali (harus diawali 000201). Pastikan yang diunggah adalah QRIS Merchant/Bisnis, bukan tautan QR Minta DANA personal.',
     }
   }
 
@@ -100,7 +128,8 @@ export function validateQrisPayload(
   if (expectedCrc !== last.value.toUpperCase()) {
     return {
       ok: false,
-      error: 'Checksum CRC-16 QRIS tidak cocok. Pastikan payload lengkap dan tidak terpotong.',
+      error:
+        'Checksum CRC-16 QRIS tidak cocok. Pastikan payload lengkap dan tidak terpotong.',
     }
   }
 
@@ -120,6 +149,8 @@ export function validateQrisPayload(
   const pointOfInitiation = byTag.get('01') ?? '11'
   const merchantName = (byTag.get('59') ?? 'Merchant').trim()
   const merchantCity = (byTag.get('60') ?? '').trim()
+  const acquirer = extractAcquirer(fields)
+  const isTransferQris = detectTransferQris(fields)
 
   return {
     ok: true,
@@ -129,7 +160,9 @@ export function validateQrisPayload(
       merchantCity,
       countryCode,
       pointOfInitiation,
+      acquirer,
       isStatic: pointOfInitiation === '11',
+      isTransferQris,
       rawPayload: raw,
     },
   }
@@ -140,8 +173,13 @@ export function sanitizeOrderRefForQris(orderRef: string): string {
 }
 
 /**
- * Mengubah payload QRIS Statis (mis. DANA) menjadi QRIS Dinamis dengan nominal tertentu
- * dan opsional nomor referensi pesanan pada Tag 62 (Sub-tag 01 Bill Number).
+ * Mengubah payload QRIS Statis (mis. DANA Bisnis) menjadi QRIS bernominal:
+ * - mode 'dynamic' (default): ubah Tag 01 -> 12, sisipkan Tag 54 (nominal) sebelum Tag 58, hitung ulang CRC-16.
+ * - mode 'static_amount': pertahankan Tag 01 = 11 (statis), sisipkan Tag 54 (nominal), hitung ulang CRC-16.
+ * - mode 'static_raw': kembalikan QRIS statis asli tanpa modifikasi (pembeli input nominal manual).
+ *
+ * Tag 62 tidak diubah secara default karena banyak acquirer (termasuk DANA) menolak
+ * Bill Number (62.01) yang tidak terdaftar di sisi acquirer saat tombol Bayar ditekan.
  */
 export function convertStaticToDynamicQris(
   staticPayload: string,
@@ -152,6 +190,12 @@ export function convertStaticToDynamicQris(
   if (!validation.ok) {
     throw new Error(validation.error)
   }
+
+  const mode: QrisMode = options.mode ?? 'dynamic'
+  if (mode === 'static_raw') {
+    return validation.info.rawPayload
+  }
+
   const roundedAmount = Math.trunc(amount)
   if (!Number.isFinite(roundedAmount) || roundedAmount < 1) {
     throw new Error('Nominal QRIS harus minimal Rp 1.')
@@ -162,64 +206,73 @@ export function convertStaticToDynamicQris(
     throw new Error('Gagal mem-parse struktur QRIS.')
   }
 
-  // Hapus Tag 63 (CRC lama) dan Tag 54 (nominal lama bila ada)
+  const targetPointOfInitiation = mode === 'static_amount' ? '11' : '12'
+  const cleanRef =
+    options.includeOrderRef === true && options.orderRef
+      ? sanitizeOrderRefForQris(options.orderRef)
+      : ''
+
+  // Pertahankan urutan tag asli persis seperti QRIS sumber
   const working: TlvField[] = []
   let hasTag01 = false
-  let existingTag62: TlvField | null = null
+  let hasTag62 = false
 
   for (const field of originalFields) {
     if (field.tag === '63' || field.tag === '54') continue
     if (field.tag === '01') {
       hasTag01 = true
-      working.push({ tag: '01', value: '12' })
+      working.push({ tag: '01', value: targetPointOfInitiation })
       continue
     }
     if (field.tag === '62') {
-      existingTag62 = field
+      hasTag62 = true
+      if (cleanRef) {
+        const subFields = parseTlv(field.value) ?? []
+        const filteredSubs = subFields.filter((sub) => sub.tag !== '01')
+        const mergedSubs: TlvField[] = [
+          ...filteredSubs,
+          { tag: '01', value: cleanRef },
+        ]
+        const encodedSub = encodeTlv(mergedSubs)
+        if (encodedSub.length <= 99) {
+          working.push({ tag: '62', value: encodedSub })
+        } else {
+          working.push(field)
+        }
+      } else {
+        // Biarkan Tag 62 100% utuh persis seperti QRIS asli
+        working.push(field)
+      }
       continue
     }
     working.push(field)
   }
 
   if (!hasTag01) {
-    // Sisipkan Tag 01 = 12 tepat setelah Tag 00
     const idx00 = working.findIndex((f) => f.tag === '00')
-    working.splice(idx00 + 1, 0, { tag: '01', value: '12' })
+    working.splice(idx00 + 1, 0, {
+      tag: '01',
+      value: targetPointOfInitiation,
+    })
   }
 
-  // Sisipkan Tag 54 (Transaction Amount) tepat setelah Tag 53 (Currency) atau sebelum Tag 58
+  // Sisipkan Tag 54 tepat sebelum Tag 58 (5802ID) — atau setelah Tag 53 jika 58 tidak ada
   const amountField: TlvField = { tag: '54', value: String(roundedAmount) }
-  const idx53 = working.findIndex((f) => f.tag === '53')
   const idx58 = working.findIndex((f) => f.tag === '58')
-  if (idx53 >= 0) {
-    working.splice(idx53 + 1, 0, amountField)
-  } else if (idx58 >= 0) {
+  const idx53 = working.findIndex((f) => f.tag === '53')
+  if (idx58 >= 0) {
     working.splice(idx58, 0, amountField)
+  } else if (idx53 >= 0) {
+    working.splice(idx53 + 1, 0, amountField)
   } else {
     working.push(amountField)
   }
 
-  // Tangani Tag 62 (Additional Data Field Template)
-  const cleanRef =
-    options.includeOrderRef && options.orderRef
-      ? sanitizeOrderRefForQris(options.orderRef)
-      : ''
-
-  if (cleanRef) {
-    let subFields: TlvField[] = []
-    if (existingTag62) {
-      subFields = parseTlv(existingTag62.value) ?? []
-    }
-    const filteredSubs = subFields.filter((sub) => sub.tag !== '01')
-    const mergedSubs: TlvField[] = [{ tag: '01', value: cleanRef }, ...filteredSubs]
-    const encodedSub = encodeTlv(mergedSubs)
+  if (cleanRef && !hasTag62) {
+    const encodedSub = encodeTlv([{ tag: '01', value: cleanRef }])
     if (encodedSub.length <= 99) {
       working.push({ tag: '62', value: encodedSub })
-    } else if (existingTag62) {
-      working.push(existingTag62)
     }
-  } else if (existingTag62) {
-    working.push(existingTag62)
   }
 
   const bodyWithCrcTag = `${encodeTlv(working)}6304`

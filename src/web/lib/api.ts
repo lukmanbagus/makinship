@@ -346,11 +346,19 @@ export const api = {
       method: 'PATCH',
       body: JSON.stringify(input),
     }),
-  testQris: (input: { amount?: number; includeOrderRef?: boolean } = {}) =>
-    request<{ qrisPayload: string; amount: number; merchantName: string }>(
-      '/api/admin/settings/test-qris',
-      { method: 'POST', body: JSON.stringify(input) },
-    ),
+  testQris: (
+    input: { amount?: number; mode?: string; includeOrderRef?: boolean } = {},
+  ) =>
+    request<{
+      qrisPayload: string
+      amount: number
+      mode: string
+      merchantName: string
+      acquirer: string
+    }>('/api/admin/settings/test-qris', {
+      method: 'POST',
+      body: JSON.stringify(input),
+    }),
   testEmail: (to: string) =>
     request<{ ok: true }>('/api/admin/settings/test-email', {
       method: 'POST',

@@ -4,6 +4,7 @@ import type {
   EmailProvider,
   HomepageMode,
   ModuleConfig,
+  QrisMode,
   UniqueCodeMode,
 } from '../../shared/types'
 
@@ -67,6 +68,13 @@ export function normalizeUniqueCodeMode(
 ): UniqueCodeMode {
   if (value === 'add' || value === 'subtract' || value === 'off') return value
   return 'add'
+}
+
+export function normalizeQrisMode(value: string | undefined): QrisMode {
+  if (value === 'dynamic' || value === 'static_amount' || value === 'static_raw') {
+    return value
+  }
+  return 'dynamic'
 }
 
 export function normalizeDonationInputStyle(

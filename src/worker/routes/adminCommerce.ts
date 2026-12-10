@@ -13,7 +13,7 @@ import {
 } from '../lib/payment'
 import { sendEmail, sendTelegramNotification } from '../lib/email'
 import { getSettingsMap } from '../lib/schema'
-import { DEFAULT_SITE_NAME, parseBoolSetting } from '../lib/config'
+import { DEFAULT_SITE_NAME, normalizeQrisMode, parseBoolSetting } from '../lib/config'
 import type {
   DeliveryType,
   Donation,
@@ -677,33 +677,51 @@ adminCommerceRoutes.delete('/milestones/:id', async (c) => {
 adminCommerceRoutes.post('/settings/test-qris', async (c) => {
   const body = (await readJson(c)) as {
     amount?: number
+    mode?: string
     includeOrderRef?: boolean
   } | null
-  const amount = Math.max(1, Math.min(1000000, Math.trunc(Number(body?.amount ?? 100)) || 100))
+  const amount = Math.max(
+    1,
+    Math.min(1000000, Math.trunc(Number(body?.amount ?? 1000)) || 1000),
+  )
   const settings = await getSettingsMap(c.env.DB, [
     'qris_static_payload',
     'qris_merchant_name',
+    'qris_acquirer',
+    'qris_mode',
     'include_order_ref_in_qris',
     'site_name',
   ])
   const staticPayload = (settings.qris_static_payload || '').trim()
   if (!staticPayload) {
-    return apiError(c, 'VALIDATION', 'Simpan QRIS statis terlebih dahulu sebelum menguji.', 400)
+    return apiError(
+      c,
+      'VALIDATION',
+      'Simpan QRIS statis terlebih dahulu sebelum menguji.',
+      400,
+    )
   }
+  const mode =
+    body?.mode !== undefined
+      ? normalizeQrisMode(body.mode)
+      : normalizeQrisMode(settings.qris_mode)
   const includeOrderRef =
     body?.includeOrderRef !== undefined
       ? Boolean(body.includeOrderRef)
-      : parseBoolSetting(settings.include_order_ref_in_qris, true)
+      : parseBoolSetting(settings.include_order_ref_in_qris, false)
   try {
     const dynamicPayload = convertStaticToDynamicQris(staticPayload, amount, {
+      mode,
       includeOrderRef,
-      orderRef: 'TEST100',
+      orderRef: 'TESTORDER1',
     })
     return c.json({
       qrisPayload: dynamicPayload,
       amount,
+      mode,
       merchantName:
         settings.qris_merchant_name || settings.site_name || DEFAULT_SITE_NAME,
+      acquirer: settings.qris_acquirer || '',
     })
   } catch (err) {
     return apiError(

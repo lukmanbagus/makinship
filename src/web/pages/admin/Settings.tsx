@@ -26,6 +26,7 @@ import type {
   EmailProvider,
   HomepageMode,
   PaymentNotificationLog,
+  QrisMode,
   UniqueCodeMode,
 } from '../../../shared/types'
 
@@ -68,13 +69,16 @@ export default function Settings() {
   const [qrisConfigured, setQrisConfigured] = useState(false)
   const [qrisMerchantName, setQrisMerchantName] = useState('')
   const [qrisMerchantCity, setQrisMerchantCity] = useState('')
+  const [qrisAcquirer, setQrisAcquirer] = useState('')
+  const [qrisMode, setQrisMode] = useState<QrisMode>('dynamic')
   const [qrisRawInput, setQrisRawInput] = useState('')
-  const [includeOrderRef, setIncludeOrderRef] = useState(true)
+  const [includeOrderRef, setIncludeOrderRef] = useState(false)
   const [uniqueCodeMode, setUniqueCodeMode] = useState<UniqueCodeMode>('add')
   const [paymentExpiry, setPaymentExpiry] = useState('30')
   const [hasWebhookSecret, setHasWebhookSecret] = useState(false)
   const [webhookSecretInput, setWebhookSecretInput] = useState('')
   const [danaRegex, setDanaRegex] = useState('')
+  const [testQrisAmount, setTestQrisAmount] = useState('1000')
   const [testQrisDataUrl, setTestQrisDataUrl] = useState<string | null>(null)
   const [testQrisMeta, setTestQrisMeta] = useState<string | null>(null)
   const [paymentLogs, setPaymentLogs] = useState<PaymentNotificationLog[]>([])
@@ -141,6 +145,8 @@ export default function Settings() {
     setQrisConfigured(s.qrisConfigured)
     setQrisMerchantName(s.qrisMerchantName)
     setQrisMerchantCity(s.qrisMerchantCity)
+    setQrisAcquirer(s.qrisAcquirer)
+    setQrisMode(s.qrisMode)
     setIncludeOrderRef(s.includeOrderRefInQris)
     setUniqueCodeMode(s.uniqueCodeMode)
     setPaymentExpiry(String(s.paymentExpiryMinutes))
@@ -262,16 +268,24 @@ export default function Settings() {
     }
   }
 
-  async function handleTestQris() {
+  async function handleTestQris(overrideMode?: QrisMode) {
     setFeedback(null)
+    const amountNum = Math.max(
+      1,
+      Math.trunc(Number(testQrisAmount.replace(/[^\d]/g, '')) || 1000),
+    )
+    const activeMode = overrideMode ?? qrisMode
     try {
       const res = await api.testQris({
-        amount: 100,
+        amount: amountNum,
+        mode: activeMode,
         includeOrderRef: includeOrderRef,
       })
       const url = await renderQrisDataUrl(res.qrisPayload, 260)
       setTestQrisDataUrl(url)
-      setTestQrisMeta(`${res.merchantName} · Rp 100`)
+      setTestQrisMeta(
+        `${res.merchantName} · Rp ${res.amount.toLocaleString('id-ID')} (${res.mode})`,
+      )
     } catch (err) {
       setFeedback({
         tone: 'err',
@@ -659,6 +673,7 @@ export default function Settings() {
             onSubmit={async (e) => {
               e.preventDefault()
               const patch: Record<string, unknown> = {
+                qrisMode,
                 includeOrderRefInQris: includeOrderRef,
                 uniqueCodeMode,
                 paymentExpiryMinutes: Math.min(
@@ -691,6 +706,7 @@ export default function Settings() {
                 <span className="rounded-full bg-green-50 px-3 py-1 text-xs font-bold text-green-700">
                   ✓ {qrisMerchantName}
                   {qrisMerchantCity ? ` (${qrisMerchantCity})` : ''}
+                  {qrisAcquirer ? ` · ${qrisAcquirer}` : ''}
                 </span>
               )}
             </div>
@@ -741,6 +757,31 @@ export default function Settings() {
               </div>
             </div>
 
+            <div>
+              <label className="block text-sm font-semibold" htmlFor="qrisMode">
+                {t('Mode Konversi QRIS')}
+              </label>
+              <select
+                id="qrisMode"
+                value={qrisMode}
+                onChange={(e) => setQrisMode(e.target.value as QrisMode)}
+                className="border-line mt-1 min-h-11 w-full rounded-lg border bg-card px-3 text-sm"
+              >
+                <option value="dynamic">
+                  {t('QRIS Dinamis (010212 + Nominal otomatis, Tag 62 utuh) — Standar')}
+                </option>
+                <option value="static_amount">
+                  {t('QRIS Statis Bernominal (010211 + Nominal otomatis) — Alternatif bila 010212 ditolak')}
+                </option>
+                <option value="static_raw">
+                  {t('QRIS Statis Asli (tanpa ubah payload, pembeli input nominal manual)')}
+                </option>
+              </select>
+              <p className="text-muted mt-1 text-xs">
+                {t('Jika saat klik Bayar transaksi tertolak oleh DANA/bank, pastikan opsi Tag 62 di bawah MATI, lalu uji Mode "QRIS Statis Bernominal" atau "QRIS Statis Asli" dengan tombol tes di bawah.')}
+              </p>
+            </div>
+
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
                 <label className="block text-sm font-semibold" htmlFor="uniqueMode">
@@ -783,38 +824,57 @@ export default function Settings() {
                 className="mt-0.5 h-4 w-4 accent-[var(--color-primary)]"
               />
               <span>
-                <strong>{t('Sisipkan Nomor Pesanan pada Tag 62 QRIS')}</strong>
+                <strong>{t('Sisipkan Nomor Pesanan pada Tag 62 QRIS')}</strong>{' '}
+                <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[11px] font-bold text-amber-900">
+                  {t('Eksperimental')}
+                </span>
                 <span className="text-muted block text-xs">
-                  {t('Gunakan tombol "Uji Scan Rp 100" di bawah untuk memastikan aplikasi DANA/bank Anda menerima QRIS dinamis dengan Tag 62 aktif. Matikan jika ada bank yang menolak.')}
+                  {t('Biarkan MATI untuk DANA & mayoritas QRIS statis. Mengubah Tag 62 (Bill Number) sering membuat transaksi ditolak saat klik Bayar karena nomor tagihan tidak terdaftar di server acquirer.')}
                 </span>
               </span>
             </label>
 
-            {/* Tes Scan QRIS Rp 100 */}
+            {/* Tes Scan QRIS */}
             {qrisConfigured && (
               <div className="border-line bg-page rounded-xl border p-4">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div>
+                <div className="flex flex-wrap items-end justify-between gap-3">
+                  <div className="min-w-[200px] flex-1">
                     <p className="text-sm font-bold">
-                      {t('Uji Scan QRIS Dinamis (Rp 100)')}
+                      {t('Uji Scan & Bayar QRIS')}
                     </p>
                     <p className="text-muted text-xs">
-                      {t('Pindai QR uji coba ini pakai aplikasi DANA / m-banking untuk memverifikasi nominal Rp 100 muncul otomatis.')}
+                      {t('Gunakan minimal Rp 1.000 dan bayar dari akun e-wallet/bank yang berbeda (bukan akun DANA pemilik QRIS sendiri).')}
                     </p>
                   </div>
-                  <button
-                    type="button"
-                    onClick={handleTestQris}
-                    className="border-line min-h-10 rounded-lg border bg-card px-4 text-xs font-bold hover:bg-page"
-                  >
-                    {t('Buat QR Tes Rp 100')}
-                  </button>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <input
+                      inputMode="numeric"
+                      value={testQrisAmount}
+                      onChange={(e) => setTestQrisAmount(e.target.value)}
+                      aria-label={t('Nominal tes QRIS')}
+                      className="border-line min-h-10 w-28 rounded-lg border bg-card px-2.5 text-sm font-semibold"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => handleTestQris('dynamic')}
+                      className="border-line min-h-10 rounded-lg border bg-card px-3 text-xs font-bold hover:bg-page"
+                    >
+                      {t('Tes Dinamis (010212)')}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleTestQris('static_amount')}
+                      className="border-line min-h-10 rounded-lg border bg-card px-3 text-xs font-bold hover:bg-page"
+                    >
+                      {t('Tes Statis+Nominal (010211)')}
+                    </button>
+                  </div>
                 </div>
                 {testQrisDataUrl && (
                   <div className="mt-4 flex flex-col items-center">
                     <img
                       src={testQrisDataUrl}
-                      alt="QRIS Test Rp 100"
+                      alt="QRIS Test"
                       className="h-52 w-52 rounded-lg bg-white p-2 shadow-xs"
                     />
                     <p className="text-muted mt-2 text-xs font-semibold">

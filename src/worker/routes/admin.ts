@@ -54,6 +54,7 @@ import {
   normalizeDonationInputStyle,
   normalizeEmailProvider,
   normalizeHomepageMode,
+  normalizeQrisMode,
   normalizeUniqueCodeMode,
   parseBoolSetting,
   parseDonationPresets,
@@ -1072,6 +1073,7 @@ const settingsInput = z.object({
   // QRIS & Pembayaran
   qrisStaticPayload: z.string().trim().max(1500).optional(),
   clearQris: z.boolean().optional(),
+  qrisMode: z.enum(['dynamic', 'static_amount', 'static_raw']).optional(),
   includeOrderRefInQris: z.boolean().optional(),
   uniqueCodeMode: z.enum(['add', 'subtract', 'off']).optional(),
   paymentExpiryMinutes: z.number().int().min(10).max(180).optional(),
@@ -1118,6 +1120,7 @@ const STRING_SETTINGS: Record<string, string> = {
   shopeeAppId: 'shopee_app_id',
   language: 'language',
   homepageMode: 'homepage_mode',
+  qrisMode: 'qris_mode',
   uniqueCodeMode: 'unique_code_mode',
   danaNotificationRegex: 'dana_notification_regex',
   emailProvider: 'email_provider',
@@ -1176,7 +1179,9 @@ adminRoutes.get('/settings', async (c) => {
       qrisConfigured: Boolean((s.qris_static_payload || '').trim()),
       qrisMerchantName: s.qris_merchant_name ?? '',
       qrisMerchantCity: s.qris_merchant_city ?? '',
-      includeOrderRefInQris: parseBoolSetting(s.include_order_ref_in_qris, true),
+      qrisAcquirer: s.qris_acquirer ?? '',
+      qrisMode: normalizeQrisMode(s.qris_mode),
+      includeOrderRefInQris: parseBoolSetting(s.include_order_ref_in_qris, false),
       uniqueCodeMode: normalizeUniqueCodeMode(s.unique_code_mode),
       paymentExpiryMinutes: parseIntSetting(
         s.payment_expiry_minutes,
@@ -1263,9 +1268,10 @@ adminRoutes.patch('/settings', async (c) => {
     await setSetting(c.env.DB, 'qris_static_payload', validatedQris.info.rawPayload)
     await setSetting(c.env.DB, 'qris_merchant_name', validatedQris.info.merchantName)
     await setSetting(c.env.DB, 'qris_merchant_city', validatedQris.info.merchantCity)
+    await setSetting(c.env.DB, 'qris_acquirer', validatedQris.info.acquirer)
   } else if (input.clearQris) {
     await c.env.DB.prepare(
-      "DELETE FROM settings WHERE key IN ('qris_static_payload', 'qris_merchant_name', 'qris_merchant_city')",
+      "DELETE FROM settings WHERE key IN ('qris_static_payload', 'qris_merchant_name', 'qris_merchant_city', 'qris_acquirer')",
     ).run()
   }
 

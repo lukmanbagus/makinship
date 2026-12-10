@@ -9,6 +9,7 @@ export type PaymentStatus =
   | 'cancelled'
 export type EmailProvider = 'none' | 'resend' | 'brevo' | 'mailgun' | 'webhook'
 export type UniqueCodeMode = 'add' | 'subtract' | 'off'
+export type QrisMode = 'dynamic' | 'static_amount' | 'static_raw'
 export type DonationInputStyle = 'presets' | 'unit'
 
 export interface CreatorSocialLink {
@@ -362,6 +363,8 @@ export interface AdminSettings {
   qrisConfigured: boolean
   qrisMerchantName: string
   qrisMerchantCity: string
+  qrisAcquirer: string
+  qrisMode: QrisMode
   includeOrderRefInQris: boolean
   uniqueCodeMode: UniqueCodeMode
   paymentExpiryMinutes: number
