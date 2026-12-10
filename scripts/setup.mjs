@@ -36,7 +36,7 @@ function optionValue(name) {
 }
 
 function printHelp() {
-  console.log(`Shopilliate — Cloudflare setup
+  console.log(`Makinship — Cloudflare setup
 
 Usage:
   npm run setup
@@ -338,7 +338,7 @@ async function main() {
     return
   }
 
-  console.log('Shopilliate — Cloudflare setup')
+  console.log('Makinship — Cloudflare setup')
   await ensureAccount(optionValue('--account'))
 
   const mode = await chooseMode()

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Update Shopilliate from the latest GitHub Release:
+ * Update Makinship from the latest GitHub Release:
  * - preserves wrangler.jsonc resource IDs, local vars, .dev.vars, and data;
  * - backs up wrangler.jsonc before changes;
  * - installs dependencies, builds, and deploys.
@@ -54,7 +54,7 @@ function optionValue(name) {
 }
 
 function printHelp() {
-  console.log(`Shopilliate — update from the latest GitHub Release
+  console.log(`Makinship — update from the latest GitHub Release
 
 Usage:
   npm run update
@@ -172,7 +172,7 @@ async function main() {
     fail('src/shared/app-config.json must contain "version" and "repository".')
   }
 
-  console.log(`Shopilliate — update from GitHub Releases`)
+  console.log(`Makinship — update from GitHub Releases`)
   console.log(`Repository: ${repository}`)
   console.log(`Current version: v${currentVersion}`)
 

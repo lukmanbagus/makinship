@@ -107,7 +107,7 @@ function askHidden(question) {
 }
 
 async function main() {
-  console.log('Shopilliate — reset admin password')
+  console.log('Makinship — reset admin password')
   console.log(
     `Database: ${databaseName} (${local ? 'local' : 'remote Cloudflare'})`,
   )
