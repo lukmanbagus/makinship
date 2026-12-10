@@ -1,6 +1,6 @@
 {
   "name": "makinship",
-  "version": "2.0.4",
+  "version": "2.0.5",
   "private": true,
   "type": "module",
   "description": "Makinship — Self-hosted digital store, affiliate catalog, and creator donation hub on Cloudflare Workers",

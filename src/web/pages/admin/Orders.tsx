@@ -164,13 +164,23 @@ export default function AdminOrders() {
   }
 
   const totalPages = Math.max(1, Math.ceil(total / LIMIT))
+  const statusPills: Array<{ value: string; label: string }> = [
+    { value: '', label: t('Semua status') },
+    { value: 'awaiting_verification', label: t('Menunggu verifikasi') },
+    { value: 'pending', label: t('Menunggu pembayaran') },
+    { value: 'paid', label: t('Lunas') },
+    { value: 'expired', label: t('Kedaluwarsa') },
+    { value: 'cancelled', label: t('Dibatalkan') },
+  ]
 
   return (
-    <section>
+    <section className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-bold">{t('Pesanan Produk Digital')}</h1>
-          <p className="text-muted mt-1 text-sm">
+          <h1 className="text-2xl font-extrabold tracking-tight">
+            {t('Pesanan Produk Digital')}
+          </h1>
+          <p className="text-muted mt-1 text-sm tabular-nums">
             {t('{total} pesanan · {pending} menunggu pembayaran/verifikasi', {
               total,
               pending: pendingCount,
@@ -179,7 +189,7 @@ export default function AdminOrders() {
         </div>
         <a
           href="/api/admin/orders/export"
-          className="border-line inline-flex min-h-11 items-center gap-2 rounded-lg border bg-card px-4 text-sm font-semibold transition hover:bg-page"
+          className="border-line inline-flex min-h-11 items-center gap-2 rounded-xl border bg-card px-4 text-sm font-semibold transition hover:bg-page"
         >
           <DownloadIcon className="h-4 w-4" />
           <span>{t('Ekspor CSV')}</span>
@@ -189,7 +199,7 @@ export default function AdminOrders() {
       {message && (
         <div
           role="status"
-          className={`mt-4 rounded-lg border px-3 py-2 text-sm ${
+          className={`rounded-xl border px-3.5 py-2.5 text-sm ${
             message.tone === 'ok'
               ? 'border-green-200 bg-green-50 text-green-800'
               : 'border-red-200 bg-red-50 text-red-700'
@@ -199,38 +209,48 @@ export default function AdminOrders() {
         </div>
       )}
 
-      <div className="mt-4 flex flex-col gap-2 sm:flex-row">
+      <div className="space-y-2.5">
         <input
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder={t('Cari kode pesanan, nama, email, atau produk…')}
-          className="border-line focus:border-primary min-h-11 flex-1 rounded-lg border bg-card px-3 text-sm outline-none"
+          aria-label={t('Cari kode pesanan, nama, email, atau produk…')}
+          className="border-line focus:border-primary focus:ring-primary/20 min-h-11 w-full rounded-xl border bg-card px-3.5 text-sm outline-none transition focus:ring-2"
         />
-        <select
-          value={status}
-          onChange={(e) => {
-            setStatus(e.target.value)
-            setPage(1)
-          }}
-          className="border-line min-h-11 rounded-lg border bg-card px-3 text-sm"
+        <div
+          role="group"
+          aria-label={t('Filter status')}
+          className="no-scrollbar flex gap-1.5 overflow-x-auto pb-0.5"
         >
-          <option value="">{t('Semua status')}</option>
-          <option value="awaiting_verification">{t('Menunggu verifikasi')}</option>
-          <option value="pending">{t('Menunggu pembayaran')}</option>
-          <option value="paid">{t('Lunas')}</option>
-          <option value="expired">{t('Kedaluwarsa')}</option>
-          <option value="cancelled">{t('Dibatalkan')}</option>
-        </select>
+          {statusPills.map((pill) => (
+            <button
+              key={pill.value || 'all'}
+              type="button"
+              aria-pressed={status === pill.value}
+              onClick={() => {
+                setStatus(pill.value)
+                setPage(1)
+              }}
+              className={`min-h-10 shrink-0 rounded-full px-3.5 text-xs font-bold transition ${
+                status === pill.value
+                  ? 'bg-primary text-on-primary shadow-2xs'
+                  : 'border-line border bg-card text-muted hover:border-primary/40 hover:text-ink'
+              }`}
+            >
+              {pill.label}
+            </button>
+          ))}
+        </div>
       </div>
 
-      <div className="mt-4 space-y-3">
+      <div className="space-y-3">
         {loading ? (
-          <div className="border-line rounded-xl border bg-card p-6">
-            <div className="bg-line/40 h-20 animate-pulse rounded-lg" />
+          <div className="border-line rounded-2xl border bg-card p-6">
+            <div className="bg-line/40 h-20 animate-pulse rounded-xl" />
           </div>
         ) : orders.length === 0 ? (
-          <div className="border-line rounded-xl border bg-card px-5 py-12 text-center">
-            <p className="font-semibold">{t('Belum ada pesanan.')}</p>
+          <div className="border-line rounded-2xl border bg-card px-5 py-12 text-center">
+            <p className="font-bold">{t('Belum ada pesanan.')}</p>
             <p className="text-muted mt-1 text-sm">
               {t('Pesanan produk digital dari pengunjung akan muncul di sini.')}
             </p>
@@ -239,7 +259,11 @@ export default function AdminOrders() {
           orders.map((order) => (
             <div
               key={order.id}
-              className="border-line rounded-xl border bg-card p-4"
+              className={`rounded-2xl border p-4 shadow-2xs transition ${
+                order.status === 'awaiting_verification'
+                  ? 'border-amber-300 bg-amber-50/20'
+                  : 'border-line bg-card'
+              }`}
             >
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0">
@@ -329,7 +353,7 @@ export default function AdminOrders() {
                       type="button"
                       disabled={busyId === order.id}
                       onClick={() => handleCancel(order)}
-                      className="border-line min-h-9 rounded-lg border px-3 text-xs font-semibold text-red-600 hover:bg-red-50 disabled:opacity-50"
+                      className="border-line min-h-10 rounded-lg border px-3 text-xs font-semibold text-red-600 transition hover:bg-red-50 disabled:opacity-50"
                     >
                       {t('Batalkan')}
                     </button>
@@ -342,7 +366,7 @@ export default function AdminOrders() {
                       type="button"
                       disabled={busyId === order.id}
                       onClick={() => handleResend(order)}
-                      className="border-line min-h-9 rounded-lg border px-3 text-xs font-semibold hover:bg-page disabled:opacity-50"
+                      className="border-line min-h-10 rounded-lg border px-3 text-xs font-semibold transition hover:bg-page disabled:opacity-50"
                     >
                       {t('Kirim Ulang Email')}
                     </button>
@@ -351,7 +375,7 @@ export default function AdminOrders() {
                         type="button"
                         disabled={busyId === order.id}
                         onClick={() => handleResetDownload(order)}
-                        className="border-line min-h-9 rounded-lg border px-3 text-xs font-semibold hover:bg-page disabled:opacity-50"
+                        className="border-line min-h-10 rounded-lg border px-3 text-xs font-semibold transition hover:bg-page disabled:opacity-50"
                       >
                         {t('Reset Unduhan')}
                       </button>
@@ -365,7 +389,7 @@ export default function AdminOrders() {
                     onClick={() =>
                       setProofUrl(`/api/admin/proofs/${order.proofImageKey}`)
                     }
-                    className="border-line min-h-9 rounded-lg border px-3 text-xs font-semibold hover:bg-page"
+                    className="border-line min-h-10 rounded-lg border px-3 text-xs font-semibold transition hover:bg-page"
                   >
                     {t('Lihat Bukti Bayar')}
                   </button>

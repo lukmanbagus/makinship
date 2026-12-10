@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { api, ApiError } from '../../lib/api'
 import { imageUrl } from '../../lib/format'
 import { useLanguage } from '../../lib/language'
-import { CheckIcon } from '../../components/icons'
+import { ArrowLeftIcon, CheckIcon, ExternalLinkIcon } from '../../components/icons'
 import type { Category, DeliveryType, ProductType } from '../../../shared/types'
 
 function formatBytes(bytes: number | null): string {
@@ -265,14 +265,35 @@ export default function ProductForm() {
   }
 
   return (
-    <section className="mx-auto max-w-2xl">
-      <h1 className="text-xl font-bold">
-        {productId ? t('Edit Produk') : t('Tambah Produk')}
-      </h1>
+    <section className="mx-auto max-w-3xl">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <Link
+            to="/admin/produk"
+            className="text-muted hover:text-primary-text inline-flex min-h-9 items-center gap-1.5 text-xs font-semibold transition"
+          >
+            <ArrowLeftIcon className="h-3.5 w-3.5" />
+            <span>{t('Kembali ke Produk')}</span>
+          </Link>
+          <h1 className="mt-1 text-2xl font-extrabold tracking-tight">
+            {productId ? t('Edit Produk') : t('Tambah Produk')}
+          </h1>
+        </div>
+        {productId && productType === 'digital' && slug && (
+          <Link
+            to={`/p/${slug}`}
+            target="_blank"
+            className="border-line inline-flex min-h-10 items-center gap-1.5 rounded-xl border bg-card px-3.5 text-xs font-semibold transition hover:bg-page"
+          >
+            <span>{t('Lihat Halaman Produk')}</span>
+            <ExternalLinkIcon className="h-3.5 w-3.5" />
+          </Link>
+        )}
+      </div>
 
       <form
         onSubmit={handleSubmit}
-        className="border-line mt-4 space-y-5 rounded-xl border bg-card p-5"
+        className="border-line mt-4 space-y-6 rounded-2xl border bg-card p-5 shadow-2xs sm:p-6"
         noValidate
       >
         {error && (

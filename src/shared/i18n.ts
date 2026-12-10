@@ -909,6 +909,19 @@ const EN: Record<string, string> = {
     'QRIS CRC-16 checksum mismatch. Ensure the payload is complete and not truncated.',
   'QRIS harus berkode negara Indonesia (ID).':
     'QRIS must have Indonesia country code (ID).',
+
+  // Tambahan UI/UX Admin
+  'Navigasi admin': 'Admin navigation',
+  'Reset filter': 'Reset filters',
+  'Tidak ada produk yang cocok dengan filter saat ini.':
+    'No products match the current filters.',
+  'Kembali ke Produk': 'Back to Products',
+  'Lihat Halaman Produk': 'View Product Page',
+  'Kategori berhasil disimpan.': 'Category saved successfully.',
+  'Kategori berhasil dihapus.': 'Category deleted successfully.',
+  'Mode edit': 'Edit mode',
+  'Balasan kreator berhasil disimpan.': 'Creator reply saved successfully.',
+  'Gagal menyimpan balasan.': 'Failed to save reply.',
 }
 
 export function normalizeLanguage(value: unknown): Language {

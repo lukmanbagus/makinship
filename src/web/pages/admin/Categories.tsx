@@ -4,7 +4,7 @@ import { api, ApiError } from '../../lib/api'
 import { imageUrl } from '../../lib/format'
 import { useLanguage } from '../../lib/language'
 import IconButton from '../../components/IconButton'
-import { PencilIcon, TrashIcon } from '../../components/icons'
+import { PencilIcon, TrashIcon, UploadIcon } from '../../components/icons'
 import type { Category } from '../../../shared/types'
 
 interface FormState {
@@ -31,6 +31,7 @@ export default function Categories() {
   const [saving, setSaving] = useState(false)
   const [uploading, setUploading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [notice, setNotice] = useState<string | null>(null)
 
   async function reload() {
     const data = await api.categories()
@@ -45,7 +46,7 @@ export default function Categories() {
         ),
       )
       .finally(() => setLoading(false))
-  }, [])
+  }, [t])
 
   function startEdit(category: Category) {
     setForm({
@@ -56,6 +57,7 @@ export default function Categories() {
       imageKey: category.imageKey,
     })
     setError(null)
+    setNotice(null)
   }
 
   async function handleUpload(file: File | undefined) {
@@ -66,7 +68,9 @@ export default function Categories() {
       const data = await api.upload(file)
       setForm((current) => ({ ...current, imageKey: data.key }))
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : t('Gagal mengunggah gambar.'))
+      setError(
+        err instanceof ApiError ? err.message : t('Gagal mengunggah gambar.'),
+      )
     } finally {
       setUploading(false)
     }
@@ -75,6 +79,7 @@ export default function Categories() {
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
     setError(null)
+    setNotice(null)
     if (!form.name.trim()) {
       setError(t('Nama kategori wajib diisi.'))
       return
@@ -96,8 +101,11 @@ export default function Categories() {
       }
       await reload()
       setForm(emptyForm)
+      setNotice(t('Kategori berhasil disimpan.'))
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : t('Gagal menyimpan kategori.'))
+      setError(
+        err instanceof ApiError ? err.message : t('Gagal menyimpan kategori.'),
+      )
     } finally {
       setSaving(false)
     }
@@ -105,17 +113,23 @@ export default function Categories() {
 
   async function remove(category: Category) {
     const confirmed = window.confirm(
-      t('Hapus kategori "{name}"? Produk di dalamnya tetap ada tanpa kategori.', {
-        name: category.name,
-      }),
+      t(
+        'Hapus kategori "{name}"? Produk di dalamnya tetap ada tanpa kategori.',
+        { name: category.name },
+      ),
     )
     if (!confirmed) return
+    setError(null)
+    setNotice(null)
     try {
       await api.deleteCategory(category.id)
       await reload()
       if (form.id === category.id) setForm(emptyForm)
+      setNotice(t('Kategori berhasil dihapus.'))
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : t('Gagal menghapus kategori.'))
+      setError(
+        err instanceof ApiError ? err.message : t('Gagal menghapus kategori.'),
+      )
     }
   }
 
@@ -126,32 +140,56 @@ export default function Categories() {
   ])
 
   return (
-    <section>
-      <h1 className="text-xl font-bold">{t('Kategori')}</h1>
-      <p className="text-muted mt-1 text-sm">
-        {t('Kelola kategori dan subkategori etalase Anda.')}
-      </p>
+    <section className="space-y-4">
+      <div>
+        <h1 className="text-2xl font-extrabold tracking-tight">
+          {t('Kategori')}
+        </h1>
+        <p className="text-muted mt-1 text-sm">
+          {t('Kelola kategori dan subkategori etalase Anda.')}
+        </p>
+      </div>
 
       {error && (
         <div
           role="alert"
-          className="mt-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700"
+          className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-700"
         >
           {error}
         </div>
       )}
 
-      <div className="mt-4 grid gap-5 lg:grid-cols-[360px_1fr]">
+      {notice && (
+        <div
+          role="status"
+          className="rounded-xl border border-green-200 bg-green-50 px-3.5 py-2.5 text-sm text-green-800"
+        >
+          {notice}
+        </div>
+      )}
+
+      <div className="grid gap-5 lg:grid-cols-[360px_1fr]">
         <form
           onSubmit={handleSubmit}
-          className="border-line h-fit rounded-xl border bg-card p-5"
+          className={`h-fit rounded-2xl border bg-card p-5 shadow-2xs transition ${
+            form.id
+              ? 'border-primary/40 ring-2 ring-primary/15'
+              : 'border-line'
+          }`}
           noValidate
         >
-          <h2 className="font-bold">
-            {form.id ? t('Ubah kategori') : t('Kategori baru')}
-          </h2>
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-base font-extrabold">
+              {form.id ? t('Ubah kategori') : t('Kategori baru')}
+            </h2>
+            {form.id && (
+              <span className="bg-primary-soft text-primary-ink rounded-full px-2 py-0.5 text-[11px] font-bold">
+                {t('Mode edit')}
+              </span>
+            )}
+          </div>
 
-          <label className="mt-3 block text-sm font-semibold" htmlFor="catName">
+          <label className="mt-4 block text-sm font-semibold" htmlFor="catName">
             {t('Nama kategori')}
           </label>
           <input
@@ -161,19 +199,25 @@ export default function Categories() {
               setForm((current) => ({ ...current, name: event.target.value }))
             }
             maxLength={50}
-            className="border-line focus:border-primary mt-1 min-h-11 w-full rounded-lg border px-3 text-sm outline-none"
+            className="border-line focus:border-primary focus:ring-primary/20 mt-1 min-h-11 w-full rounded-xl border px-3 text-sm outline-none transition focus:ring-2"
           />
 
-          <label className="mt-3 block text-sm font-semibold" htmlFor="catParent">
+          <label
+            className="mt-3.5 block text-sm font-semibold"
+            htmlFor="catParent"
+          >
             {t('Induk (opsional)')}
           </label>
           <select
             id="catParent"
             value={form.parentId}
             onChange={(event) =>
-              setForm((current) => ({ ...current, parentId: event.target.value }))
+              setForm((current) => ({
+                ...current,
+                parentId: event.target.value,
+              }))
             }
-            className="border-line mt-1 min-h-11 w-full rounded-lg border bg-card px-3 text-sm"
+            className="border-line focus:border-primary focus:ring-primary/20 mt-1 min-h-11 w-full rounded-xl border bg-card px-3 text-sm outline-none transition focus:ring-2"
           >
             <option value="">{t('Tanpa induk (kategori utama)')}</option>
             {parents
@@ -185,42 +229,60 @@ export default function Categories() {
               ))}
           </select>
 
-          <label className="mt-3 block text-sm font-semibold" htmlFor="catOrder">
+          <label
+            className="mt-3.5 block text-sm font-semibold"
+            htmlFor="catOrder"
+          >
             {t('Urutan')}
           </label>
           <input
             id="catOrder"
             value={form.sortOrder}
             onChange={(event) =>
-              setForm((current) => ({ ...current, sortOrder: event.target.value }))
+              setForm((current) => ({
+                ...current,
+                sortOrder: event.target.value,
+              }))
             }
             inputMode="numeric"
-            className="border-line focus:border-primary mt-1 min-h-11 w-full rounded-lg border px-3 text-sm outline-none"
+            className="border-line focus:border-primary focus:ring-primary/20 mt-1 min-h-11 w-full rounded-xl border px-3 text-sm tabular-nums outline-none transition focus:ring-2"
           />
 
-          <span className="mt-3 block text-sm font-semibold">
+          <span className="mt-3.5 block text-sm font-semibold">
             {t('Gambar thumbnail (opsional)')}
           </span>
-          <div className="mt-2 flex items-center gap-3">
+          <div className="mt-2 flex flex-wrap items-center gap-2.5">
             {imageUrl(form.imageKey) ? (
               <img
                 src={imageUrl(form.imageKey)!}
                 alt=""
                 width={56}
                 height={56}
-                className="border-line h-14 w-14 rounded-lg border object-cover"
+                className="border-line h-14 w-14 rounded-xl border object-cover"
               />
             ) : (
-              <div className="bg-page border-line flex h-14 w-14 items-center justify-center rounded-lg border text-xs text-muted">
+              <div className="bg-page border-line text-muted flex h-14 w-14 items-center justify-center rounded-xl border text-xs">
                 —
               </div>
             )}
             <label
               htmlFor="catImage"
-              className="border-line inline-flex min-h-10 cursor-pointer items-center rounded-lg border px-3 text-sm font-semibold hover:bg-page"
+              className="border-line inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-xl border px-3.5 text-xs font-semibold transition hover:bg-page"
             >
-              {uploading ? t('Mengunggah…') : t('Pilih gambar')}
+              <UploadIcon className="h-3.5 w-3.5" />
+              <span>{uploading ? t('Mengunggah…') : t('Pilih gambar')}</span>
             </label>
+            {form.imageKey && (
+              <button
+                type="button"
+                onClick={() =>
+                  setForm((current) => ({ ...current, imageKey: null }))
+                }
+                className="border-line min-h-10 rounded-xl border px-3 text-xs font-semibold text-red-600 transition hover:bg-red-50"
+              >
+                {t('Hapus')}
+              </button>
+            )}
             <input
               id="catImage"
               type="file"
@@ -234,7 +296,7 @@ export default function Categories() {
             <button
               type="submit"
               disabled={saving || uploading}
-              className="bg-primary min-h-11 rounded-lg px-4 text-sm font-bold text-on-primary disabled:opacity-60"
+              className="bg-primary min-h-11 flex-1 rounded-xl px-4 text-sm font-bold text-on-primary shadow-xs transition hover:opacity-90 disabled:opacity-60"
             >
               {saving ? t('Menyimpan…') : t('Simpan')}
             </button>
@@ -242,7 +304,7 @@ export default function Categories() {
               <button
                 type="button"
                 onClick={() => setForm(emptyForm)}
-                className="border-line min-h-11 rounded-lg border px-4 text-sm font-semibold"
+                className="border-line min-h-11 rounded-xl border px-4 text-sm font-semibold transition hover:bg-page"
               >
                 {t('Batal')}
               </button>
@@ -250,16 +312,19 @@ export default function Categories() {
           </div>
         </form>
 
-        <div className="border-line overflow-hidden rounded-xl border bg-card">
+        <div className="border-line overflow-hidden rounded-2xl border bg-card shadow-2xs">
           {loading ? (
-            <div className="space-y-3 p-4">
+            <div className="space-y-3 p-5">
               {Array.from({ length: 4 }).map((_, index) => (
-                <div key={index} className="bg-line/50 h-12 animate-pulse rounded" />
+                <div
+                  key={index}
+                  className="bg-line/50 h-12 animate-pulse rounded-xl"
+                />
               ))}
             </div>
           ) : rows.length === 0 ? (
-            <div className="px-5 py-12 text-center">
-              <p className="font-semibold">{t('Belum ada kategori.')}</p>
+            <div className="px-5 py-14 text-center">
+              <p className="font-bold">{t('Belum ada kategori.')}</p>
               <p className="text-muted mt-1 text-sm">
                 {t('Buat kategori pertama lewat formulir di samping.')}
               </p>
@@ -269,9 +334,9 @@ export default function Categories() {
               {rows.map((category) => (
                 <li
                   key={category.id}
-                  className={`flex items-center gap-3 px-4 py-3 ${
-                    category.parentId ? 'pl-9' : ''
-                  }`}
+                  className={`flex items-center gap-3 px-4 py-3.5 transition ${
+                    category.parentId ? 'bg-page/40 pl-9' : 'hover:bg-page/50'
+                  } ${form.id === category.id ? 'bg-primary-soft/40' : ''}`}
                 >
                   {imageUrl(category.imageKey) ? (
                     <img
@@ -279,19 +344,23 @@ export default function Categories() {
                       alt=""
                       width={40}
                       height={40}
-                      className="border-line h-10 w-10 rounded-lg border object-cover"
+                      className="border-line h-10 w-10 shrink-0 rounded-xl border object-cover"
                     />
                   ) : (
-                    <div className="bg-page text-muted flex h-10 w-10 items-center justify-center rounded-lg text-xs">
-                      —
+                    <div className="bg-page text-muted flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-xs font-bold">
+                      {category.name.charAt(0).toUpperCase()}
                     </div>
                   )}
                   <div className="min-w-0 flex-1">
-                    <p className="truncate font-semibold">
-                      {category.parentId ? '↳ ' : ''}
-                      {category.name}
-                    </p>
-                    <p className="text-muted truncate text-xs">
+                    <div className="flex items-center gap-2">
+                      {category.parentId && (
+                        <span className="border-line bg-card text-muted rounded border px-1.5 py-0.5 text-[10px] font-bold uppercase">
+                          Sub
+                        </span>
+                      )}
+                      <p className="truncate font-semibold">{category.name}</p>
+                    </div>
+                    <p className="text-muted mt-0.5 truncate text-xs tabular-nums">
                       {t('/k/{slug} · {count} produk · urutan {order}', {
                         slug: category.slug,
                         count: category.productCount ?? 0,

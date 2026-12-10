@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import type { FormEvent } from 'react'
+import type { FormEvent, ReactNode } from 'react'
 import { api, ApiError } from '../../lib/api'
 import { useLanguage } from '../../lib/language'
 import { useCurrency } from '../../lib/currency'
@@ -8,6 +8,13 @@ import {
   AlertTriangleIcon,
   CheckIcon,
   CloseIcon,
+  CopyIcon,
+  HeartIcon,
+  MailIcon,
+  PackageIcon,
+  QrCodeIcon,
+  ShieldCheckIcon,
+  SlidersIcon,
 } from '../../components/icons'
 import {
   decodeQrisFromImageFile,
@@ -87,6 +94,7 @@ export default function Settings() {
   const [testQrisDataUrl, setTestQrisDataUrl] = useState<string | null>(null)
   const [testQrisMeta, setTestQrisMeta] = useState<string | null>(null)
   const [paymentLogs, setPaymentLogs] = useState<PaymentNotificationLog[]>([])
+  const [copiedWebhook, setCopiedWebhook] = useState(false)
 
   // Email & Notifikasi
   const [emailProvider, setEmailProvider] = useState<EmailProvider>('none')
@@ -385,62 +393,103 @@ export default function Settings() {
     )
   }
 
-  const tabs: Array<{ id: SettingsTab; label: string }> = [
-    { id: 'general', label: t('Umum & Modul') },
-    { id: 'qris', label: t('Pembayaran QRIS') },
-    { id: 'email', label: t('Email & Notifikasi') },
-    { id: 'donation', label: t('Kreator & Donasi') },
-    { id: 'shopee', label: t('Shopee API') },
-    { id: 'security', label: t('Keamanan') },
+  const tabs: Array<{ id: SettingsTab; label: string; icon: ReactNode }> = [
+    {
+      id: 'general',
+      label: t('Umum & Modul'),
+      icon: <SlidersIcon className="h-4 w-4 shrink-0" />,
+    },
+    {
+      id: 'qris',
+      label: t('Pembayaran QRIS'),
+      icon: <QrCodeIcon className="h-4 w-4 shrink-0" />,
+    },
+    {
+      id: 'email',
+      label: t('Email & Notifikasi'),
+      icon: <MailIcon className="h-4 w-4 shrink-0" />,
+    },
+    {
+      id: 'donation',
+      label: t('Kreator & Donasi'),
+      icon: <HeartIcon className="h-4 w-4 shrink-0" />,
+    },
+    {
+      id: 'shopee',
+      label: t('Shopee API'),
+      icon: <PackageIcon className="h-4 w-4 shrink-0" />,
+    },
+    {
+      id: 'security',
+      label: t('Keamanan'),
+      icon: <ShieldCheckIcon className="h-4 w-4 shrink-0" />,
+    },
   ]
 
   const webhookEndpoint = `${window.location.origin}/api/webhooks/payment-notification`
 
-  return (
-    <section className="mx-auto max-w-3xl">
-      <h1 className="text-xl font-bold">{t('Pengaturan')}</h1>
-      <p className="text-muted mt-1 text-sm">
-        {t('Atur modul aktif, pembayaran QRIS DANA, pengiriman email, dan profil kreator Anda.')}
-      </p>
+  async function copyWebhookUrl() {
+    try {
+      await navigator.clipboard.writeText(webhookEndpoint)
+      setCopiedWebhook(true)
+      window.setTimeout(() => setCopiedWebhook(false), 2000)
+    } catch {
+      // ignore
+    }
+  }
 
-      <div
-        role="tablist"
-        aria-label={t('Kategori pengaturan')}
-        className="mt-4 flex gap-1.5 overflow-x-auto pb-1"
-      >
-        {tabs.map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            role="tab"
-            aria-selected={tab === item.id}
-            onClick={() => {
-              setTab(item.id)
-              setFeedback(null)
-            }}
-            className={`min-h-11 shrink-0 rounded-lg px-3.5 text-xs font-bold transition ${
-              tab === item.id
-                ? 'bg-primary text-on-primary shadow-xs'
-                : 'border-line border bg-card text-muted hover:border-primary/40 hover:text-ink'
-            }`}
-          >
-            {item.label}
-          </button>
-        ))}
+  return (
+    <section className="space-y-5">
+      <div>
+        <h1 className="text-2xl font-extrabold tracking-tight">
+          {t('Pengaturan')}
+        </h1>
+        <p className="text-muted mt-1 text-sm">
+          {t('Atur modul aktif, pembayaran QRIS DANA, pengiriman email, dan profil kreator Anda.')}
+        </p>
       </div>
 
-      {feedback && (
+      <div className="grid gap-6 lg:grid-cols-[230px_1fr]">
         <div
-          role="status"
-          className={`mt-4 rounded-xl border px-4 py-3 text-sm ${
-            feedback.tone === 'ok'
-              ? 'border-green-200 bg-green-50 text-green-800'
-              : 'border-red-200 bg-red-50 text-red-700'
-          }`}
+          role="tablist"
+          aria-label={t('Kategori pengaturan')}
+          className="no-scrollbar flex gap-1.5 overflow-x-auto pb-1 lg:flex-col lg:overflow-visible lg:pb-0"
         >
-          {feedback.text}
+          {tabs.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              role="tab"
+              aria-selected={tab === item.id}
+              onClick={() => {
+                setTab(item.id)
+                setFeedback(null)
+              }}
+              className={`inline-flex min-h-11 shrink-0 items-center gap-2.5 rounded-xl px-3.5 text-left text-xs font-bold transition lg:w-full lg:text-sm ${
+                tab === item.id
+                  ? 'bg-primary text-on-primary shadow-xs'
+                  : 'border-line border bg-card text-muted hover:border-primary/40 hover:text-ink lg:border-transparent lg:bg-transparent lg:hover:bg-card'
+              }`}
+            >
+              {item.icon}
+              <span>{item.label}</span>
+            </button>
+          ))}
         </div>
-      )}
+
+        <div className="min-w-0 space-y-4">
+          {feedback && (
+            <div
+              role="status"
+              className={`rounded-xl border px-4 py-3 text-sm ${
+                feedback.tone === 'ok'
+                  ? 'border-green-200 bg-green-50 text-green-800'
+                  : 'border-red-200 bg-red-50 text-red-700'
+              }`}
+            >
+              {feedback.text}
+            </div>
+          )}
 
       {/* TAB 1: UMUM & MODUL */}
       {tab === 'general' && (
@@ -918,9 +967,23 @@ export default function Settings() {
               <p className="text-muted text-xs leading-relaxed">
                 {t('Untuk konfirmasi lunas otomatis tanpa klik manual, teruskan notifikasi pembayaran masuk dari aplikasi DANA di HP Android Anda (via MacroDroid / Tasker) ke endpoint berikut:')}
               </p>
-              <code className="border-line bg-page block overflow-x-auto rounded-lg border px-3 py-2 font-mono text-xs">
-                POST {webhookEndpoint}
-              </code>
+              <div className="flex flex-wrap items-center gap-2">
+                <code className="border-line bg-page min-w-0 flex-1 overflow-x-auto rounded-lg border px-3 py-2.5 font-mono text-xs">
+                  POST {webhookEndpoint}
+                </code>
+                <button
+                  type="button"
+                  onClick={copyWebhookUrl}
+                  className="border-line inline-flex min-h-10 items-center gap-1.5 rounded-lg border bg-card px-3 text-xs font-bold transition hover:bg-page"
+                >
+                  {copiedWebhook ? (
+                    <CheckIcon className="h-3.5 w-3.5 text-green-600" />
+                  ) : (
+                    <CopyIcon className="h-3.5 w-3.5" />
+                  )}
+                  <span>{copiedWebhook ? t('Tersalin') : t('Salin')}</span>
+                </button>
+              </div>
               <div className="grid gap-3 sm:grid-cols-2">
                 <div>
                   <label className="block text-xs font-semibold" htmlFor="whSecret">
@@ -1670,6 +1733,8 @@ export default function Settings() {
           </button>
         </form>
       )}
+        </div>
+      </div>
     </section>
   )
 }
