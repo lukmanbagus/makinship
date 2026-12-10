@@ -17,8 +17,8 @@ import {
   wranglerCapture,
 } from './lib/cloudflare.mjs'
 
-const D1_NAME = 'shopilliate-db'
-const R2_NAME = 'shopilliate-images'
+const D1_NAME = 'makinship-db'
+const R2_NAME = 'makinship-storage'
 const CONFIG_PATH = path.join(root, 'wrangler.jsonc')
 
 const args = process.argv.slice(2)
@@ -61,7 +61,7 @@ are written to wrangler.jsonc.`)
 
 function readWorkerName() {
   const config = readFileSync(CONFIG_PATH, 'utf8')
-  return config.match(/"name"\s*:\s*"([^"]+)"/)?.[1] ?? 'shopilliate'
+  return config.match(/"name"\s*:\s*"([^"]+)"/)?.[1] ?? 'makinship'
 }
 
 function listDatabases() {

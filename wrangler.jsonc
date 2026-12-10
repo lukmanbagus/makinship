@@ -1,6 +1,6 @@
 {
 	"$schema": "node_modules/wrangler/config-schema.json",
-	"name": "shopilliate",
+	"name": "makinship",
 	"main": "src/worker/index.ts",
 	"compatibility_date": "2026-11-01",
 	// React (Vite) build output is served by the same Worker as static assets.
@@ -14,13 +14,13 @@
 	"d1_databases": [
 		{
 			"binding": "DB",
-			"database_name": "shopilliate-db"
+			"database_name": "makinship-db"
 		}
 	],
 	"r2_buckets": [
 		{
 			"binding": "BUCKET",
-			"bucket_name": "shopilliate-images"
+			"bucket_name": "makinship-storage"
 		}
 	],
 	"observability": {

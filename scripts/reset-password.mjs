@@ -5,6 +5,7 @@
  */
 import { spawnSync } from 'node:child_process'
 import { webcrypto } from 'node:crypto'
+import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -16,7 +17,17 @@ const isWindows = process.platform === 'win32'
 const npx = isWindows ? 'npx.cmd' : 'npx'
 const local = process.argv.includes('--local')
 const mode = local ? '--local' : '--remote'
-const databaseName = process.env.D1_DATABASE_NAME || 'shopilliate-db'
+function readConfiguredDatabaseName() {
+  try {
+    const raw = readFileSync(path.join(root, 'wrangler.jsonc'), 'utf8')
+    return raw.match(/"database_name"\s*:\s*"([^"]+)"/)?.[1] ?? 'makinship-db'
+  } catch {
+    return 'makinship-db'
+  }
+}
+
+const databaseName =
+  process.env.D1_DATABASE_NAME || readConfiguredDatabaseName()
 
 const ITERATIONS = 100_000
 
