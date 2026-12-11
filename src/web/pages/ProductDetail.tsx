@@ -5,6 +5,7 @@ import { api, ApiError } from '../lib/api'
 import { imageUrl } from '../lib/format'
 import { useCurrency } from '../lib/currency'
 import { useLanguage } from '../lib/language'
+import { usePageMeta } from '../lib/seo'
 import { useSite } from '../components/PublicLayout'
 import SafeMarkdown from '../components/SafeMarkdown'
 import { MailIcon, QrCodeIcon, ShieldCheckIcon } from '../components/icons'
@@ -34,6 +35,20 @@ export default function ProductDetail() {
   const [submitting, setSubmitting] = useState(false)
   const [formError, setFormError] = useState<string | null>(null)
   const [invalidField, setInvalidField] = useState<'name' | 'email' | null>(null)
+
+  usePageMeta({
+    title: product
+      ? `${product.title} — ${settings.siteName}`
+      : settings.siteName,
+    description:
+      product?.description ||
+      settings.seoDescription ||
+      settings.heroDescription ||
+      undefined,
+    canonicalPath: product ? `/p/${product.slug}` : undefined,
+    imageUrl:
+      imageUrl(product?.imageKey) ?? imageUrl(settings.heroImageKey),
+  })
 
   useEffect(() => {
     if (!slug) return

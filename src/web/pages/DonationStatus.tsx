@@ -3,6 +3,7 @@ import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { api, ApiError } from '../lib/api'
 import { useCurrency } from '../lib/currency'
 import { useLanguage } from '../lib/language'
+import { usePageMeta } from '../lib/seo'
 import { useSite } from '../components/PublicLayout'
 import QrisPaymentCard from '../components/QrisPaymentCard'
 import { HeartIcon } from '../components/icons'
@@ -19,6 +20,11 @@ export default function DonationStatus() {
   const [donation, setDonation] = useState<PublicDonationOrder | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+
+  usePageMeta({
+    title: `${t('Status Dukungan')} — ${settings.siteName}`,
+    noindex: true,
+  })
 
   const loadDonation = useCallback(
     async (silent = false) => {

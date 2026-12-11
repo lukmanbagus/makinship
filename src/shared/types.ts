@@ -121,6 +121,9 @@ export interface PublicSettings {
   bannerText: string
   heroTitle: string
   heroDescription: string
+  heroImageKey: string | null
+  seoDescription: string
+  faviconKey: string | null
   affiliateDisclosure: string
   language: 'en' | 'id'
   themeColor: string
@@ -131,6 +134,7 @@ export interface PublicSettings {
   creatorName: string
   creatorBio: string
   creatorAvatarKey: string | null
+  creatorBannerKey: string | null
 }
 
 export interface PublicHomeData {
@@ -274,6 +278,7 @@ export interface PublicDonationPageData {
   creatorName: string
   creatorBio: string
   creatorAvatarKey: string | null
+  creatorBannerKey: string | null
   creatorSocialLinks: CreatorSocialLink[]
   inputStyle: DonationInputStyle
   unitName: string
@@ -347,6 +352,9 @@ export interface AdminSettings {
   bannerText: string
   heroTitle: string
   heroDescription: string
+  heroImageKey: string | null
+  seoDescription: string
+  faviconKey: string | null
   affiliateDisclosure: string
   shopeeAppId: string
   hasShopeeSecret: boolean
@@ -385,6 +393,7 @@ export interface AdminSettings {
   creatorName: string
   creatorBio: string
   creatorAvatarKey: string | null
+  creatorBannerKey: string | null
   creatorSocialLinks: CreatorSocialLink[]
   donationInputStyle: DonationInputStyle
   donationUnitName: string

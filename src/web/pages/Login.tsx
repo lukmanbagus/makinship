@@ -4,10 +4,15 @@ import { useNavigate } from 'react-router-dom'
 import { api, ApiError } from '../lib/api'
 import { firstIssueMessage, loginInputSchema } from '../../shared/schemas'
 import { useLanguage } from '../lib/language'
+import { usePageMeta } from '../lib/seo'
 
-export default function Login() {
+export default function Login({ siteName = 'Makinship' }: { siteName?: string }) {
   const navigate = useNavigate()
   const { t } = useLanguage()
+  usePageMeta({
+    title: `${t('Masuk')} — ${siteName}`,
+    noindex: true,
+  })
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState<string | null>(null)

@@ -226,6 +226,7 @@ publicDonationRoutes.get('/', async (c) => {
       settings.creator_name || settings.site_name || DEFAULT_SITE_NAME,
     creatorBio: settings.creator_bio ?? '',
     creatorAvatarKey: settings.creator_avatar_key || null,
+    creatorBannerKey: settings.creator_banner_key || null,
     creatorSocialLinks: parseSocialLinks(settings.creator_social_links),
     inputStyle: normalizeDonationInputStyle(settings.donation_input_style),
     unitName: settings.donation_unit_name || 'Kopi',

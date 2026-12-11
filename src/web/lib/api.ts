@@ -24,6 +24,8 @@ import type { Language } from '../../shared/i18n'
 export interface SetupStatus {
   installed: boolean
   needsToken: boolean
+  siteName: string
+  faviconKey: string | null
   language: Language
   themeColor: string
   currency: string
@@ -382,10 +384,12 @@ export const api = {
       body: JSON.stringify(input),
     }),
 
-  upload: (file: File) => {
+  upload: (file: File, kind: 'image' | 'favicon' = 'image') => {
     const body = new FormData()
     body.append('file', file)
-    return request<{ key: string; url: string }>('/api/admin/upload', {
+    const path =
+      kind === 'favicon' ? '/api/admin/upload?kind=favicon' : '/api/admin/upload'
+    return request<{ key: string; url: string }>(path, {
       method: 'POST',
       body,
     })

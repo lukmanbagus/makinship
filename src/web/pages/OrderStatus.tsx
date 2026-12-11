@@ -3,6 +3,7 @@ import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { api, ApiError } from '../lib/api'
 import { useCurrency } from '../lib/currency'
 import { useLanguage } from '../lib/language'
+import { usePageMeta } from '../lib/seo'
 import { useSite } from '../components/PublicLayout'
 import QrisPaymentCard from '../components/QrisPaymentCard'
 import {
@@ -23,6 +24,11 @@ export default function OrderStatus() {
   const [order, setOrder] = useState<PublicOrder | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+
+  usePageMeta({
+    title: `${t('Status Pesanan')} — ${settings.siteName}`,
+    noindex: true,
+  })
 
   const loadOrder = useCallback(
     async (silent = false) => {

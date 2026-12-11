@@ -2,7 +2,8 @@ import { Hono } from 'hono'
 import type { Env } from '../types'
 import { hashPassword, timingSafeEqual } from '../lib/password'
 import { createSession, setSessionCookie } from '../lib/session'
-import { isInstalled, getSetting, setSetting } from '../lib/schema'
+import { isInstalled, getSettingsMap, setSetting } from '../lib/schema'
+import { DEFAULT_SITE_NAME } from '../lib/config'
 import { apiError, readJson } from '../lib/http'
 import { firstIssueMessage, setupInputSchema } from '../../shared/schemas'
 import { normalizeLanguage } from '../../shared/i18n'
@@ -16,17 +17,25 @@ export const setupRoutes = new Hono<{ Bindings: Env }>()
 
 setupRoutes.get('/status', async (c) => {
   const installed = await isInstalled(c.env.DB)
-  const language = normalizeLanguage(await getSetting(c.env.DB, 'language'))
+  const settings = await getSettingsMap(c.env.DB, [
+    'site_name',
+    'favicon_key',
+    'language',
+    'theme_color',
+    'currency',
+  ])
+  const language = normalizeLanguage(settings.language)
   const themeColor =
-    normalizeHexColor(
-      (await getSetting(c.env.DB, 'theme_color')) ?? DEFAULT_THEME_COLOR,
-    ) ?? DEFAULT_THEME_COLOR
-  const currency = normalizeCurrency(
-    (await getSetting(c.env.DB, 'currency')) ?? DEFAULT_CURRENCY,
-  )
+    normalizeHexColor(settings.theme_color ?? DEFAULT_THEME_COLOR) ??
+    DEFAULT_THEME_COLOR
+  const currency = normalizeCurrency(settings.currency ?? DEFAULT_CURRENCY)
+  const siteName = (settings.site_name || DEFAULT_SITE_NAME).trim()
+  const faviconKey = settings.favicon_key || null
   return c.json({
     installed,
     needsToken: Boolean(c.env.SETUP_TOKEN),
+    siteName,
+    faviconKey,
     language,
     themeColor,
     currency,

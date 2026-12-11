@@ -26,6 +26,9 @@ const PUBLIC_SETTING_KEYS = [
   'banner_text',
   'hero_title',
   'hero_description',
+  'hero_image_key',
+  'seo_description',
+  'favicon_key',
   'affiliate_disclosure',
   'language',
   'theme_color',
@@ -39,6 +42,7 @@ const PUBLIC_SETTING_KEYS = [
   'creator_name',
   'creator_bio',
   'creator_avatar_key',
+  'creator_banner_key',
 ]
 
 interface CategoryRow {
@@ -171,6 +175,9 @@ publicRoutes.get('/home', async (c) => {
       bannerText: settings.banner_text ?? '',
       heroTitle: settings.hero_title ?? '',
       heroDescription: settings.hero_description ?? '',
+      heroImageKey: settings.hero_image_key || null,
+      seoDescription: settings.seo_description ?? '',
+      faviconKey: settings.favicon_key || null,
       affiliateDisclosure: settings.affiliate_disclosure ?? '',
       language: normalizeLanguage(settings.language),
       themeColor:
@@ -183,6 +190,7 @@ publicRoutes.get('/home', async (c) => {
       creatorName: settings.creator_name || siteName,
       creatorBio: settings.creator_bio ?? '',
       creatorAvatarKey: settings.creator_avatar_key || null,
+      creatorBannerKey: settings.creator_banner_key || null,
     },
     categories: (categoriesResult.results ?? []).map(toCategory),
     topProducts: (topsResult.results ?? []).map(toPublicProduct),

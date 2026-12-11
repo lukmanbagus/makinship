@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { api, ApiError } from '../lib/api'
+import { imageUrl } from '../lib/format'
 import { useLanguage } from '../lib/language'
 import { useProductLayout } from '../lib/productLayout'
+import { usePageMeta } from '../lib/seo'
 import { useSite } from '../components/PublicLayout'
 import InfiniteScrollTrigger from '../components/InfiniteScrollTrigger'
 import LayoutToggle from '../components/LayoutToggle'
@@ -35,6 +37,22 @@ export default function CategoryPage() {
   const [error, setError] = useState<string | null>(null)
   const [loadMoreError, setLoadMoreError] = useState<string | null>(null)
   const requestIdRef = useRef(0)
+
+  const categoryName = data?.category?.name
+  usePageMeta({
+    title: categoryName
+      ? `${categoryName} — ${settings.siteName}`
+      : settings.siteName,
+    description: categoryName
+      ? t('Jelajahi produk pilihan dalam kategori {name} di {siteName}.', {
+          name: categoryName,
+          siteName: settings.siteName,
+        })
+      : settings.seoDescription || settings.heroDescription || undefined,
+    canonicalPath: slug ? `/k/${slug}` : '/',
+    imageUrl:
+      imageUrl(data?.category?.imageKey) ?? imageUrl(settings.heroImageKey),
+  })
 
   useEffect(() => {
     const requestId = ++requestIdRef.current

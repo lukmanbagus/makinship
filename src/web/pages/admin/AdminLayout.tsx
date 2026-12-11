@@ -9,6 +9,7 @@ import {
 } from 'react-router-dom'
 import { api, ApiError } from '../../lib/api'
 import { useLanguage } from '../../lib/language'
+import { usePageMeta } from '../../lib/seo'
 import AdminFooter from '../../components/AdminFooter'
 import {
   ExternalLinkIcon,
@@ -29,10 +30,31 @@ interface NavItem {
   badge?: number
 }
 
-export default function AdminLayout() {
+export default function AdminLayout({
+  siteName = 'Makinship',
+}: {
+  siteName?: string
+}) {
   const navigate = useNavigate()
   const location = useLocation()
   const { t } = useLanguage()
+
+  const adminSection = location.pathname.startsWith('/admin/produk')
+    ? t('Produk')
+    : location.pathname.startsWith('/admin/pesanan')
+      ? t('Pesanan')
+      : location.pathname.startsWith('/admin/donasi')
+        ? t('Donasi')
+        : location.pathname.startsWith('/admin/kategori')
+          ? t('Kategori')
+          : location.pathname.startsWith('/admin/pengaturan')
+            ? t('Pengaturan')
+            : t('Dashboard')
+
+  usePageMeta({
+    title: `${adminSection} · ${t('Admin')} — ${siteName}`,
+    noindex: true,
+  })
 
   const [username, setUsername] = useState<string | null>(null)
   const [checking, setChecking] = useState(true)

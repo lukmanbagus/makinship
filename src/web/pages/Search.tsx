@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom'
 import { api, ApiError } from '../lib/api'
 import { useLanguage } from '../lib/language'
 import { useProductLayout } from '../lib/productLayout'
+import { usePageMeta } from '../lib/seo'
 import { useSite } from '../components/PublicLayout'
 import InfiniteScrollTrigger from '../components/InfiniteScrollTrigger'
 import LayoutToggle from '../components/LayoutToggle'
@@ -27,6 +28,13 @@ export default function Search() {
   const [error, setError] = useState<string | null>(null)
   const [loadMoreError, setLoadMoreError] = useState<string | null>(null)
   const requestIdRef = useRef(0)
+
+  usePageMeta({
+    title: query
+      ? `${t('Cari')} "${query}" — ${settings.siteName}`
+      : `${t('Cari')} — ${settings.siteName}`,
+    noindex: true,
+  })
 
   useEffect(() => {
     const requestId = ++requestIdRef.current

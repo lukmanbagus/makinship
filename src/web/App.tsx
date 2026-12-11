@@ -20,6 +20,7 @@ import AdminDonations from './pages/admin/Donations'
 import Categories from './pages/admin/Categories'
 import Settings from './pages/admin/Settings'
 import { api, ApiError, setApiLanguage, type SetupStatus } from './lib/api'
+import { applyFavicon, applyThemeMeta } from './lib/seo'
 import { LanguageProvider, useLanguage } from './lib/language'
 import { CurrencyProvider } from './lib/currency'
 import {
@@ -97,7 +98,16 @@ export default function App() {
 
   useEffect(() => {
     applyThemeColor(themeColor)
+    applyThemeMeta(themeColor)
   }, [themeColor])
+
+  useEffect(() => {
+    if (!status) return
+    applyFavicon(status.faviconKey)
+    if (!document.title || document.title === 'Makinship') {
+      document.title = status.siteName
+    }
+  }, [status])
 
   useEffect(() => {
     let active = true
@@ -164,8 +174,8 @@ export default function App() {
           <Route path="/donasi" element={<DonationPage />} />
           <Route path="/donasi/:code" element={<DonationStatus />} />
         </Route>
-        <Route path="/admin/login" element={<Login />} />
-        <Route path="/admin" element={<AdminLayout />}>
+        <Route path="/admin/login" element={<Login siteName={status.siteName} />} />
+        <Route path="/admin" element={<AdminLayout siteName={status.siteName} />}>
           <Route index element={<Dashboard />} />
           <Route path="produk" element={<Products />} />
           <Route path="produk/baru" element={<ProductForm />} />

@@ -4,6 +4,7 @@ import { api, ApiError } from '../../lib/api'
 import { useLanguage } from '../../lib/language'
 import { useCurrency } from '../../lib/currency'
 import { imageUrl } from '../../lib/format'
+import { applyFavicon, applyThemeMeta } from '../../lib/seo'
 import {
   AlertTriangleIcon,
   CheckIcon,
@@ -15,6 +16,7 @@ import {
   QrCodeIcon,
   ShieldCheckIcon,
   SlidersIcon,
+  UploadIcon,
 } from '../../components/icons'
 import {
   decodeQrisFromImageFile,
@@ -67,6 +69,11 @@ export default function Settings() {
   const [bannerText, setBannerText] = useState('')
   const [heroTitle, setHeroTitle] = useState('')
   const [heroDescription, setHeroDescription] = useState('')
+  const [heroImageKey, setHeroImageKey] = useState<string | null>(null)
+  const [seoDescription, setSeoDescription] = useState('')
+  const [faviconKey, setFaviconKey] = useState<string | null>(null)
+  const [uploadingHeroImage, setUploadingHeroImage] = useState(false)
+  const [uploadingFavicon, setUploadingFavicon] = useState(false)
   const [affiliateDisclosure, setAffiliateDisclosure] = useState('')
   const [langValue, setLangValue] = useState<Language>('en')
   const [themeColor, setThemeColor] = useState(DEFAULT_THEME_COLOR)
@@ -115,6 +122,7 @@ export default function Settings() {
   const [creatorName, setCreatorName] = useState('')
   const [creatorBio, setCreatorBio] = useState('')
   const [creatorAvatarKey, setCreatorAvatarKey] = useState<string | null>(null)
+  const [creatorBannerKey, setCreatorBannerKey] = useState<string | null>(null)
   const [socialLinks, setSocialLinks] = useState<CreatorSocialLink[]>([])
   const [donationStyle, setDonationStyle] = useState<DonationInputStyle>('presets')
   const [donationUnitName, setDonationUnitName] = useState('Kopi')
@@ -128,6 +136,7 @@ export default function Settings() {
   const [showLeaderboard, setShowLeaderboard] = useState(true)
   const [profanityWords, setProfanityWords] = useState('')
   const [uploadingAvatar, setUploadingAvatar] = useState(false)
+  const [uploadingBanner, setUploadingBanner] = useState(false)
 
   // Shopee
   const [shopeeAppId, setShopeeAppId] = useState('')
@@ -145,6 +154,9 @@ export default function Settings() {
     setBannerText(s.bannerText)
     setHeroTitle(s.heroTitle)
     setHeroDescription(s.heroDescription)
+    setHeroImageKey(s.heroImageKey)
+    setSeoDescription(s.seoDescription)
+    setFaviconKey(s.faviconKey)
     setAffiliateDisclosure(s.affiliateDisclosure)
     setLangValue(s.language)
     setThemeColor(s.themeColor)
@@ -180,6 +192,7 @@ export default function Settings() {
     setCreatorName(s.creatorName)
     setCreatorBio(s.creatorBio)
     setCreatorAvatarKey(s.creatorAvatarKey)
+    setCreatorBannerKey(s.creatorBannerKey)
     setSocialLinks(s.creatorSocialLinks)
     setDonationStyle(s.donationInputStyle)
     setDonationUnitName(s.donationUnitName)
@@ -246,7 +259,16 @@ export default function Settings() {
       if (patch.language) setLanguage(patch.language as Language)
       if (patch.themeColor) {
         const norm = normalizeHexColor(String(patch.themeColor))
-        if (norm) applyThemeColor(norm)
+        if (norm) {
+          applyThemeColor(norm)
+          applyThemeMeta(norm)
+        }
+      }
+      if ('faviconKey' in patch) {
+        applyFavicon((patch.faviconKey as string | null) ?? null)
+      }
+      if (typeof patch.siteName === 'string' && patch.siteName.trim()) {
+        document.title = `${t('Pengaturan')} · ${t('Admin')} — ${patch.siteName.trim()}`
       }
       if (patch.currency) setCurrency(patch.currency as CurrencyCode)
       setFeedback({ tone: 'ok', text: successMsg })
@@ -361,6 +383,61 @@ export default function Settings() {
       })
     } finally {
       setUploadingAvatar(false)
+    }
+  }
+
+  async function handleBannerUpload(file: File | undefined) {
+    if (!file) return
+    setUploadingBanner(true)
+    setFeedback(null)
+    try {
+      const res = await api.upload(file)
+      setCreatorBannerKey(res.key)
+    } catch (err) {
+      setFeedback({
+        tone: 'err',
+        text: err instanceof ApiError ? err.message : t('Gagal mengunggah banner.'),
+      })
+    } finally {
+      setUploadingBanner(false)
+    }
+  }
+
+  async function handleHeroImageUpload(file: File | undefined) {
+    if (!file) return
+    setUploadingHeroImage(true)
+    setFeedback(null)
+    try {
+      const res = await api.upload(file)
+      setHeroImageKey(res.key)
+    } catch (err) {
+      setFeedback({
+        tone: 'err',
+        text:
+          err instanceof ApiError
+            ? err.message
+            : t('Gagal mengunggah gambar latar hero.'),
+      })
+    } finally {
+      setUploadingHeroImage(false)
+    }
+  }
+
+  async function handleFaviconUpload(file: File | undefined) {
+    if (!file) return
+    setUploadingFavicon(true)
+    setFeedback(null)
+    try {
+      const res = await api.upload(file, 'favicon')
+      setFaviconKey(res.key)
+    } catch (err) {
+      setFeedback({
+        tone: 'err',
+        text:
+          err instanceof ApiError ? err.message : t('Gagal mengunggah favicon.'),
+      })
+    } finally {
+      setUploadingFavicon(false)
     }
   }
 
@@ -502,6 +579,9 @@ export default function Settings() {
               bannerText,
               heroTitle,
               heroDescription,
+              heroImageKey,
+              seoDescription,
+              faviconKey,
               language: langValue,
               themeColor,
               currency: currencyValue,
@@ -660,6 +740,156 @@ export default function Settings() {
               maxLength={300}
               className="border-line mt-1 w-full rounded-lg border p-3 text-sm"
             />
+          </div>
+
+          {/* Gambar Latar Hero */}
+          <div>
+            <p className="block text-sm font-semibold">
+              {t('Gambar latar hero')}
+            </p>
+            <p className="text-muted mt-0.5 text-xs">
+              {t('Opsional. Mengganti latar belakang hero halaman depan dengan foto (rekomendasi rasio lebar 1200×380 px).')}
+            </p>
+            <div className="mt-2 space-y-2.5">
+              {imageUrl(heroImageKey) ? (
+                <div className="border-line relative h-28 w-full overflow-hidden rounded-xl border bg-slate-900">
+                  <img
+                    src={imageUrl(heroImageKey)!}
+                    alt=""
+                    className="h-full w-full object-cover"
+                  />
+                  <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-slate-950/75 via-slate-950/45 to-transparent" />
+                  <div className="absolute inset-x-4 bottom-3">
+                    <p className="truncate text-sm font-extrabold text-white">
+                      {heroTitle || siteName || 'Makinship'}
+                    </p>
+                  </div>
+                </div>
+              ) : (
+                <div className="border-line from-primary-soft via-card to-card flex h-20 w-full items-center justify-center rounded-xl border border-dashed bg-gradient-to-br text-xs text-muted">
+                  {t('Menggunakan latar gradasi tema bawaan')}
+                </div>
+              )}
+              <div className="flex flex-wrap items-center gap-2">
+                <label className="border-line inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-lg border px-3 text-xs font-bold hover:bg-page">
+                  <UploadIcon className="h-3.5 w-3.5" />
+                  <span>
+                    {uploadingHeroImage
+                      ? t('Mengunggah…')
+                      : heroImageKey
+                        ? t('Ganti Gambar Hero')
+                        : t('Unggah Gambar Hero')}
+                  </span>
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    className="sr-only"
+                    disabled={uploadingHeroImage}
+                    onChange={(e) => {
+                      handleHeroImageUpload(e.target.files?.[0])
+                      e.target.value = ''
+                    }}
+                  />
+                </label>
+                {heroImageKey && (
+                  <button
+                    type="button"
+                    onClick={() => setHeroImageKey(null)}
+                    className="border-line min-h-9 rounded-lg border px-3 text-xs font-semibold text-red-600 hover:bg-red-50"
+                  >
+                    {t('Hapus')}
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+
+          <hr className="border-line" />
+
+          {/* Favicon & SEO */}
+          <div className="space-y-4">
+            <h2 className="text-sm font-extrabold uppercase">
+              {t('Favicon & SEO On-Page')}
+            </h2>
+
+            <div className="flex flex-wrap items-center gap-4">
+              <div className="border-line bg-page flex items-center gap-2.5 rounded-xl border px-3 py-2">
+                <div className="border-line flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-lg border bg-card">
+                  {imageUrl(faviconKey) ? (
+                    <img
+                      src={imageUrl(faviconKey)!}
+                      alt=""
+                      className="h-full w-full object-contain"
+                    />
+                  ) : (
+                    <span className="bg-primary flex h-full w-full items-center justify-center text-xs font-extrabold text-on-primary">
+                      {(siteName.trim().slice(0, 1) || 'M').toUpperCase()}
+                    </span>
+                  )}
+                </div>
+                <span className="max-w-44 truncate text-xs font-semibold">
+                  {siteName || 'Makinship'}
+                </span>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <label className="border-line inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-lg border px-3 text-xs font-bold hover:bg-page">
+                  <UploadIcon className="h-3.5 w-3.5" />
+                  <span>
+                    {uploadingFavicon
+                      ? t('Mengunggah…')
+                      : faviconKey
+                        ? t('Ganti Favicon')
+                        : t('Unggah Favicon')}
+                  </span>
+                  <input
+                    type="file"
+                    accept="image/png,image/webp,image/jpeg,image/x-icon,.ico"
+                    className="sr-only"
+                    disabled={uploadingFavicon}
+                    onChange={(e) => {
+                      handleFaviconUpload(e.target.files?.[0])
+                      e.target.value = ''
+                    }}
+                  />
+                </label>
+                {faviconKey && (
+                  <button
+                    type="button"
+                    onClick={() => setFaviconKey(null)}
+                    className="border-line min-h-9 rounded-lg border px-3 text-xs font-semibold text-red-600 hover:bg-red-50"
+                  >
+                    {t('Hapus')}
+                  </button>
+                )}
+              </div>
+            </div>
+            <p className="text-muted text-xs">
+              {t('Format PNG, WebP, JPEG, atau ICO (maks 1 MB, ideal 64×64 atau 192×192 px). Jika kosong, otomatis memakai inisial nama situs.')}
+            </p>
+
+            <div>
+              <div className="flex items-center justify-between gap-2">
+                <label className="block text-sm font-semibold" htmlFor="seoDesc">
+                  {t('Meta Description (SEO)')}
+                </label>
+                <span className="text-muted text-[11px] tabular-nums">
+                  {seoDescription.length} / 160
+                </span>
+              </div>
+              <textarea
+                id="seoDesc"
+                rows={2}
+                value={seoDescription}
+                onChange={(e) => setSeoDescription(e.target.value)}
+                maxLength={300}
+                placeholder={t('Deskripsi singkat situs untuk hasil pencarian Google dan pratinjau tautan.')}
+                className="border-line mt-1 w-full rounded-lg border p-3 text-sm"
+              />
+              <p className="text-muted mt-1 text-xs">
+                {t('Jika dikosongkan, otomatis menggunakan Deskripsi Hero. Sitemap aktif di /sitemap.xml dan robots di /robots.txt.')}
+              </p>
+            </div>
           </div>
 
           <div className="grid gap-4 sm:grid-cols-3">
@@ -1317,6 +1547,7 @@ export default function Settings() {
                 creatorName,
                 creatorBio,
                 creatorAvatarKey,
+                creatorBannerKey,
                 creatorSocialLinks: socialLinks.filter(
                   (l) => l.label.trim() && l.url.trim(),
                 ),
@@ -1346,6 +1577,62 @@ export default function Settings() {
             )
           }}
         >
+          {/* Banner Header Halaman Donasi */}
+          <div>
+            <p className="block text-sm font-semibold">
+              {t('Banner header halaman donasi')}
+            </p>
+            <p className="text-muted mt-0.5 text-xs">
+              {t('Opsional. Gambar latar di bagian atas kartu profil kreator (rekomendasi 1200×320 px).')}
+            </p>
+            <div className="mt-2 space-y-2.5">
+              <div className="border-line relative h-28 w-full overflow-hidden rounded-xl border">
+                {imageUrl(creatorBannerKey) ? (
+                  <img
+                    src={imageUrl(creatorBannerKey)!}
+                    alt=""
+                    className="h-full w-full object-cover"
+                  />
+                ) : (
+                  <div className="from-primary-soft via-primary/15 to-primary-soft flex h-full w-full items-center justify-center bg-gradient-to-r text-xs text-muted">
+                    {t('Menggunakan gradasi bawaan')}
+                  </div>
+                )}
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <label className="border-line inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-lg border px-3 text-xs font-bold hover:bg-page">
+                  <UploadIcon className="h-3.5 w-3.5" />
+                  <span>
+                    {uploadingBanner
+                      ? t('Mengunggah…')
+                      : creatorBannerKey
+                        ? t('Ganti Banner Donasi')
+                        : t('Unggah Banner Donasi')}
+                  </span>
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    className="sr-only"
+                    disabled={uploadingBanner}
+                    onChange={(e) => {
+                      handleBannerUpload(e.target.files?.[0])
+                      e.target.value = ''
+                    }}
+                  />
+                </label>
+                {creatorBannerKey && (
+                  <button
+                    type="button"
+                    onClick={() => setCreatorBannerKey(null)}
+                    className="border-line min-h-9 rounded-lg border px-3 text-xs font-semibold text-red-600 hover:bg-red-50"
+                  >
+                    {t('Hapus')}
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+
           <div className="flex items-center gap-4">
             <div className="border-line bg-page flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full border text-lg font-bold">
               {imageUrl(creatorAvatarKey) ? (

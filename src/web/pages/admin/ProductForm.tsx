@@ -432,28 +432,55 @@ export default function ProductForm() {
             />
           </div>
 
-          {productType === 'digital' && (
-            <div>
-              <label className="block text-sm font-semibold" htmlFor="slug">
-                {t('Slug URL')}{' '}
-                <span className="text-muted font-normal">
-                  ({t('opsional, otomatis dari nama')})
-                </span>
-              </label>
-              <div className="mt-1 flex items-center">
-                <span className="border-line bg-page text-muted flex min-h-11 items-center rounded-l-lg border border-r-0 px-3 text-xs font-mono">
-                  /p/
-                </span>
-                <input
-                  id="slug"
-                  value={slug}
-                  onChange={(e) => setSlug(e.target.value)}
-                  placeholder="ebook-desain-ui"
-                  className="border-line focus:border-primary min-h-11 w-full rounded-r-lg border px-3 text-sm font-mono outline-none"
-                />
+          {productType === 'digital' && (() => {
+            const autoSlug = title
+              .toLowerCase()
+              .replace(/[^a-z0-9\s-]/g, '')
+              .trim()
+              .replace(/\s+/g, '-')
+              .replace(/-+/g, '-')
+              .slice(0, 60)
+            const effectiveSlug = slug.trim() || autoSlug || 'ebook-desain-ui'
+            return (
+              <div>
+                <label className="block text-sm font-semibold" htmlFor="slug">
+                  {t('Slug URL')}{' '}
+                  <span className="text-muted font-normal">
+                    ({t('opsional, otomatis dari nama')})
+                  </span>
+                </label>
+                <div className="border-line focus-within:border-primary focus-within:ring-primary/20 mt-1 flex items-stretch overflow-hidden rounded-lg border bg-card transition focus-within:ring-2">
+                  <span className="border-line bg-page text-muted flex shrink-0 items-center border-r px-3 font-mono text-sm whitespace-nowrap select-none">
+                    /p/
+                  </span>
+                  <input
+                    id="slug"
+                    type="text"
+                    value={slug}
+                    onChange={(e) =>
+                      setSlug(
+                        e.target.value
+                          .toLowerCase()
+                          .replace(/[^a-z0-9-\s]/g, '')
+                          .replace(/\s+/g, '-'),
+                      )
+                    }
+                    onBlur={() =>
+                      setSlug((prev) =>
+                        prev.replace(/-+/g, '-').replace(/^-|-$/g, ''),
+                      )
+                    }
+                    placeholder={autoSlug || 'ebook-desain-ui'}
+                    className="min-h-11 w-full min-w-0 flex-1 bg-transparent px-3 font-mono text-sm outline-none focus-visible:outline-none"
+                  />
+                </div>
+                <p className="text-muted mt-1.5 truncate font-mono text-[11px]">
+                  {window.location.origin}/p/
+                  <span className="text-ink font-semibold">{effectiveSlug}</span>
+                </p>
               </div>
-            </div>
-          )}
+            )
+          })()}
 
           <div className="grid gap-3 sm:grid-cols-2">
             <div>

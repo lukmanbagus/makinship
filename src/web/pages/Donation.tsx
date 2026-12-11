@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { api, ApiError } from '../lib/api'
 import { imageUrl } from '../lib/format'
 import { useCurrency } from '../lib/currency'
 import { useLanguage } from '../lib/language'
+import { usePageMeta } from '../lib/seo'
+import { useSite } from '../components/PublicLayout'
 import { ExternalLinkIcon, HeartIcon } from '../components/icons'
 import type { PublicDonationPageData } from '../../shared/types'
 
@@ -25,6 +27,8 @@ function formatRelativeTime(unix: number, lang: 'en' | 'id'): string {
 
 export default function DonationPage() {
   const navigate = useNavigate()
+  const location = useLocation()
+  const { settings } = useSite()
   const { t, language } = useLanguage()
   const { formatPrice } = useCurrency()
 
@@ -42,6 +46,25 @@ export default function DonationPage() {
   const [leaderTab, setLeaderTab] = useState<'month' | 'all'>('month')
   const [submitting, setSubmitting] = useState(false)
   const [formError, setFormError] = useState<string | null>(null)
+
+  const isHomepage = location.pathname === '/'
+  const resolvedCreatorName = data?.creatorName || settings.creatorName || settings.siteName
+  usePageMeta({
+    title: isHomepage
+      ? settings.siteName
+      : `${t('Dukung')} ${resolvedCreatorName} — ${settings.siteName}`,
+    description:
+      data?.creatorBio ||
+      settings.creatorBio ||
+      t('Kirim dukungan dan pesan semangat untuk {name}.', {
+        name: resolvedCreatorName,
+      }),
+    canonicalPath: isHomepage ? '/' : '/donasi',
+    imageUrl:
+      imageUrl(data?.creatorBannerKey ?? settings.creatorBannerKey) ??
+      imageUrl(data?.creatorAvatarKey ?? settings.creatorAvatarKey) ??
+      imageUrl(settings.heroImageKey),
+  })
 
   useEffect(() => {
     let active = true
@@ -157,6 +180,7 @@ export default function DonationPage() {
   }
 
   const avatar = imageUrl(data.creatorAvatarKey)
+  const banner = imageUrl(data.creatorBannerKey)
   const milestonePct = data.milestone
     ? Math.min(
         100,
@@ -183,9 +207,24 @@ export default function DonationPage() {
       <section className="border-line overflow-hidden rounded-2xl border bg-card text-center shadow-xs">
         <div
           aria-hidden="true"
-          className="from-primary-soft via-primary/15 to-primary-soft h-20 w-full bg-gradient-to-r"
-        />
-        <div className="-mt-11 px-6 pb-6">
+          className={`relative w-full overflow-hidden ${
+            banner
+              ? 'h-32 sm:h-44'
+              : 'from-primary-soft via-primary/15 to-primary-soft h-24 bg-gradient-to-r sm:h-28'
+          }`}
+        >
+          {banner && (
+            <>
+              <img
+                src={banner}
+                alt=""
+                className="h-full w-full object-cover"
+              />
+              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/30 via-transparent to-black/10" />
+            </>
+          )}
+        </div>
+        <div className="relative z-10 -mt-11 px-6 pb-6">
           <div className="mx-auto flex h-22 w-22 items-center justify-center overflow-hidden rounded-full border-4 border-card bg-primary-soft text-2xl font-extrabold text-primary-ink shadow-sm">
             {avatar ? (
               <img

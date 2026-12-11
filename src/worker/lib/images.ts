@@ -1,4 +1,5 @@
 export const MAX_IMAGE_BYTES = 5 * 1024 * 1024
+export const MAX_FAVICON_BYTES = 1 * 1024 * 1024
 
 import { isAllowedImageUrl } from './validate'
 import { safeFetch } from './safeFetch'
@@ -31,6 +32,46 @@ export function sniffImageType(bytes: Uint8Array): string | null {
   const webp = String.fromCharCode(...bytes.slice(8, 12))
   if (riff === 'RIFF' && webp === 'WEBP') return 'image/webp'
   return null
+}
+
+function isIcoBytes(bytes: Uint8Array): boolean {
+  return (
+    bytes.length >= 6 &&
+    bytes[0] === 0x00 &&
+    bytes[1] === 0x00 &&
+    bytes[2] === 0x01 &&
+    bytes[3] === 0x00
+  )
+}
+
+export function validateFavicon(
+  bytes: Uint8Array,
+  declaredType: string,
+): { contentType: string; extension: string } | { error: string } {
+  if (bytes.byteLength > MAX_FAVICON_BYTES) {
+    return { error: 'Ukuran favicon maksimal 1 MB.' }
+  }
+  if (isIcoBytes(bytes)) {
+    const cleanType = declaredType.split(';')[0].trim().toLowerCase()
+    if (
+      cleanType === '' ||
+      cleanType === 'image/x-icon' ||
+      cleanType === 'image/vnd.microsoft.icon' ||
+      cleanType === 'application/octet-stream'
+    ) {
+      return { contentType: 'image/x-icon', extension: 'ico' }
+    }
+    return { error: 'Isi berkas tidak sesuai dengan tipe yang dinyatakan.' }
+  }
+  const sniffed = sniffImageType(bytes)
+  const extension = sniffed ? imageExtension(sniffed) : null
+  if (!sniffed || !extension) {
+    return { error: 'Format favicon harus PNG, WebP, JPEG, atau ICO.' }
+  }
+  if (declaredType && imageExtension(declaredType) !== extension) {
+    return { error: 'Isi berkas tidak sesuai dengan tipe yang dinyatakan.' }
+  }
+  return { contentType: sniffed, extension }
 }
 
 export function validateImage(

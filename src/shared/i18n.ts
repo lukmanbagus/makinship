@@ -922,6 +922,44 @@ const EN: Record<string, string> = {
   'Mode edit': 'Edit mode',
   'Balasan kreator berhasil disimpan.': 'Creator reply saved successfully.',
   'Gagal menyimpan balasan.': 'Failed to save reply.',
+
+  // Favicon, Banner Donasi, Hero Image & SEO On-Page
+  'Pengaturan Awal': 'Initial Setup',
+  'Admin': 'Admin',
+  'Status Pesanan': 'Order Status',
+  'Status Dukungan': 'Support Status',
+  'Jelajahi produk pilihan dalam kategori {name} di {siteName}.':
+    'Explore curated products in {name} on {siteName}.',
+  'Kirim dukungan dan pesan semangat untuk {name}.':
+    'Send support and an encouraging message to {name}.',
+  'Ukuran favicon maksimal 1 MB.': 'Maximum favicon size is 1 MB.',
+  'Format favicon harus PNG, WebP, JPEG, atau ICO.':
+    'Favicon format must be PNG, WebP, JPEG, or ICO.',
+  'Gagal mengunggah banner.': 'Failed to upload banner.',
+  'Gagal mengunggah gambar latar hero.': 'Failed to upload hero background image.',
+  'Gagal mengunggah favicon.': 'Failed to upload favicon.',
+  'Gambar latar hero': 'Hero background image',
+  'Opsional. Mengganti latar belakang hero halaman depan dengan foto (rekomendasi rasio lebar 1200×380 px).':
+    'Optional. Replaces the homepage hero gradient with a photo (recommended wide 1200×380 px).',
+  'Menggunakan latar gradasi tema bawaan': 'Using default theme gradient background',
+  'Ganti Gambar Hero': 'Replace Hero Image',
+  'Unggah Gambar Hero': 'Upload Hero Image',
+  'Favicon & SEO On-Page': 'Favicon & On-Page SEO',
+  'Ganti Favicon': 'Replace Favicon',
+  'Unggah Favicon': 'Upload Favicon',
+  'Format PNG, WebP, JPEG, atau ICO (maks 1 MB, ideal 64×64 atau 192×192 px). Jika kosong, otomatis memakai inisial nama situs.':
+    'PNG, WebP, JPEG, or ICO format (max 1 MB, ideal 64×64 or 192×192 px). If empty, uses your site initial automatically.',
+  'Meta Description (SEO)': 'Meta Description (SEO)',
+  'Deskripsi singkat situs untuk hasil pencarian Google dan pratinjau tautan.':
+    'Short site summary for Google search results and social link previews.',
+  'Jika dikosongkan, otomatis menggunakan Deskripsi Hero. Sitemap aktif di /sitemap.xml dan robots di /robots.txt.':
+    'If left blank, falls back to the Hero Description. Sitemap is live at /sitemap.xml and robots at /robots.txt.',
+  'Banner header halaman donasi': 'Donation page header banner',
+  'Opsional. Gambar latar di bagian atas kartu profil kreator (rekomendasi 1200×320 px).':
+    'Optional. Background image at the top of the creator profile card (recommended 1200×320 px).',
+  'Menggunakan gradasi bawaan': 'Using default gradient',
+  'Ganti Banner Donasi': 'Replace Donation Banner',
+  'Unggah Banner Donasi': 'Upload Donation Banner',
 }
 
 export function normalizeLanguage(value: unknown): Language {

@@ -10,18 +10,36 @@ import { ProductGridSkeleton } from '../components/Skeleton'
 import { HeartIcon } from '../components/icons'
 import DonationPage from './Donation'
 import { api, ApiError } from '../lib/api'
+import { imageUrl } from '../lib/format'
 import { useLanguage } from '../lib/language'
 import { useProductLayout } from '../lib/productLayout'
+import { usePageMeta } from '../lib/seo'
 import type { PublicProduct } from '../../shared/types'
 
 export default function Home() {
+  const { settings } = useSite()
+  if (settings.modules.homepageMode === 'donation') {
+    return <DonationPage />
+  }
+  return <CatalogHome />
+}
+
+function CatalogHome() {
   const { settings, categories, topProducts } = useSite()
   const { t } = useLanguage()
   const { layout, setLayout } = useProductLayout()
 
-  if (settings.modules.homepageMode === 'donation') {
-    return <DonationPage />
-  }
+  const heroImage = imageUrl(settings.heroImageKey)
+
+  usePageMeta({
+    title: settings.siteName,
+    description:
+      settings.seoDescription ||
+      settings.heroDescription ||
+      t('Temukan produk digital eksklusif dan rekomendasi kurasi pilihan kami.'),
+    canonicalPath: '/',
+    imageUrl: heroImage,
+  })
 
   const parents = categories.filter((category) => category.parentId === null)
   const limit = settings.productsPerPage
@@ -149,6 +167,7 @@ export default function Home() {
           settings.heroDescription ||
           t('Temukan produk digital eksklusif dan rekomendasi kurasi pilihan kami.')
         }
+        backgroundImageUrl={heroImage}
         action={
           settings.modules.donation ? (
             <Link

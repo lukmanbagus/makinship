@@ -8,6 +8,7 @@ import { Outlet } from 'react-router-dom'
 import { api, ApiError } from '../lib/api'
 import { useLanguage } from '../lib/language'
 import { ProductLayoutProvider } from '../lib/productLayout'
+import { applyFavicon } from '../lib/seo'
 import type { PublicHomeData } from '../../shared/types'
 import SiteHeader from './SiteHeader'
 import { PublicPageSkeleton } from './Skeleton'
@@ -34,7 +35,10 @@ export default function PublicLayout() {
     api
       .home()
       .then((data) => {
-        if (active) setHome(data)
+        if (active) {
+          setHome(data)
+          applyFavicon(data.settings.faviconKey)
+        }
       })
       .catch((err) => {
         if (!active) return

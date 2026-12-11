@@ -9,6 +9,7 @@ import {
   removeImage,
   moveImage,
   validateImage,
+  validateFavicon,
   downloadShopeeImage,
 } from '../lib/images'
 import { lookupShopeeProduct } from '../lib/shopee'
@@ -847,13 +848,20 @@ adminRoutes.post('/upload', async (c) => {
     return apiError(c, 'INVALID_UPLOAD', 'Berkas gambar wajib dikirim.', 400)
   }
 
+  const kind = c.req.query('kind') === 'favicon' ? 'favicon' : 'image'
   const buffer = await file.arrayBuffer()
-  const validation = validateImage(new Uint8Array(buffer), file.type)
+  const validation =
+    kind === 'favicon'
+      ? validateFavicon(new Uint8Array(buffer), file.type)
+      : validateImage(new Uint8Array(buffer), file.type)
   if ('error' in validation) {
     return apiError(c, 'INVALID_IMAGE', validation.error, 400)
   }
 
-  const key = randomImageKey('uploads', validation.extension)
+  const key = randomImageKey(
+    kind === 'favicon' ? 'site' : 'uploads',
+    validation.extension,
+  )
   await putImage(c.env.BUCKET, key, buffer, validation.contentType)
 
   return c.json({ key, url: `/img/${key}` }, 201)
@@ -1050,6 +1058,9 @@ const settingsInput = z.object({
   bannerText: z.string().trim().max(120).optional(),
   heroTitle: z.string().trim().max(120).optional(),
   heroDescription: z.string().trim().max(300).optional(),
+  heroImageKey: z.string().max(200).nullable().optional(),
+  seoDescription: z.string().trim().max(300).optional(),
+  faviconKey: z.string().max(200).nullable().optional(),
   affiliateDisclosure: z.string().trim().max(500).optional(),
   shopeeAppId: z.string().trim().max(100).optional(),
   shopeeAppSecret: z.string().max(200).optional(),
@@ -1099,6 +1110,7 @@ const settingsInput = z.object({
   creatorName: z.string().trim().max(80).optional(),
   creatorBio: z.string().trim().max(500).optional(),
   creatorAvatarKey: z.string().max(200).nullable().optional(),
+  creatorBannerKey: z.string().max(200).nullable().optional(),
   creatorSocialLinks: z.array(socialLinkSchema).max(8).optional(),
   donationInputStyle: z.enum(['presets', 'unit']).optional(),
   donationUnitName: z.string().trim().min(1).max(30).optional(),
@@ -1116,6 +1128,7 @@ const STRING_SETTINGS: Record<string, string> = {
   bannerText: 'banner_text',
   heroTitle: 'hero_title',
   heroDescription: 'hero_description',
+  seoDescription: 'seo_description',
   affiliateDisclosure: 'affiliate_disclosure',
   shopeeAppId: 'shopee_app_id',
   language: 'language',
@@ -1163,6 +1176,9 @@ adminRoutes.get('/settings', async (c) => {
       bannerText: s.banner_text ?? '',
       heroTitle: s.hero_title ?? '',
       heroDescription: s.hero_description ?? '',
+      heroImageKey: s.hero_image_key || null,
+      seoDescription: s.seo_description ?? '',
+      faviconKey: s.favicon_key || null,
       affiliateDisclosure: s.affiliate_disclosure ?? '',
       shopeeAppId: s.shopee_app_id ?? '',
       hasShopeeSecret: Boolean(s.shopee_app_secret),
@@ -1204,6 +1220,7 @@ adminRoutes.get('/settings', async (c) => {
       creatorName: s.creator_name ?? s.site_name ?? DEFAULT_SITE_NAME,
       creatorBio: s.creator_bio ?? '',
       creatorAvatarKey: s.creator_avatar_key || null,
+      creatorBannerKey: s.creator_banner_key || null,
       creatorSocialLinks: parseSocialLinks(s.creator_social_links),
       donationInputStyle: normalizeDonationInputStyle(s.donation_input_style),
       donationUnitName: s.donation_unit_name || 'Kopi',
@@ -1297,11 +1314,30 @@ adminRoutes.patch('/settings', async (c) => {
   if (themeColorValue) await setSetting(c.env.DB, 'theme_color', themeColorValue)
   if (currencyValue) await setSetting(c.env.DB, 'currency', currencyValue)
 
-  if (input.creatorAvatarKey !== undefined) {
-    if (input.creatorAvatarKey) {
-      await setSetting(c.env.DB, 'creator_avatar_key', input.creatorAvatarKey)
+  const nullableImageFields: Array<[string | null | undefined, string]> = [
+    [input.heroImageKey, 'hero_image_key'],
+    [input.faviconKey, 'favicon_key'],
+    [input.creatorAvatarKey, 'creator_avatar_key'],
+    [input.creatorBannerKey, 'creator_banner_key'],
+  ]
+  const existingKeys = await getSettingsMap(
+    c.env.DB,
+    nullableImageFields.map(([, k]) => k),
+  )
+  for (const [nextKey, settingKey] of nullableImageFields) {
+    if (nextKey === undefined) continue
+    const prevKey = existingKeys[settingKey] || null
+    if (nextKey) {
+      await setSetting(c.env.DB, settingKey, nextKey)
     } else {
-      await deleteSetting(c.env.DB, 'creator_avatar_key')
+      await deleteSetting(c.env.DB, settingKey)
+    }
+    if (
+      prevKey &&
+      prevKey !== nextKey &&
+      (prevKey.startsWith('uploads/') || prevKey.startsWith('site/'))
+    ) {
+      await removeImage(c.env.BUCKET, prevKey)
     }
   }
 
